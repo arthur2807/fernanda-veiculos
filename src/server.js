@@ -10,6 +10,7 @@ const system = require('./system');
 const pages = require('./pages');
 const roles = require('./roles');
 const billing = require('./billing');
+const features = require('./features');
 const { esc, vehicleUrl } = require('./views');
 
 const BRAND = require('./brand');
@@ -195,7 +196,7 @@ async function adminApi(req, res, url) {
   const need = (perm) => { if (can(perm)) return false; json(res, 403, { error: `O perfil ${roles.ROLES[user.role].label} não tem acesso a isso.` }); return true; };
   const bill = billing.state();
   const billInfo = bill.effective === 'ok' ? { status: 'ok' } : { status: bill.effective, text: bill.text, deadline: bill.effective === 'aviso' ? bill.deadline : '' };
-  if (p === '/me') return json(res, 200, { ok: true, user, store: BRAND.name, perms: roles.permsOf(user), roles: roles.ROLES, permissions: roles.PERMISSIONS, defaultPassword: auth.defaultPassword && can('config'), billing: billInfo });
+  if (p === '/me') return json(res, 200, { ok: true, user, store: BRAND.name, perms: roles.permsOf(user), roles: roles.ROLES, permissions: roles.PERMISSIONS, defaultPassword: auth.defaultPassword && can('config'), billing: billInfo, features: features.get() });
   // suspenso: o painel só deixa sair e baixar o backup (os dados continuam sendo da loja)
   if (bill.effective === 'suspenso' && p !== '/backup') return json(res, 423, { error: bill.text, suspended: true });
 
@@ -394,6 +395,14 @@ async function vendorApi(req, res, url) {
   if (!auth.isVendor(req)) return json(res, 401, { error: 'Não autorizado' });
   if (p.startsWith('/users')) return usersApi(req, res, p, req.method, auth.VENDOR_USERNAME);
   if (p === '/roles') return json(res, 200, { roles: roles.ROLES, permissions: roles.PERMISSIONS });
+  if (p === '/features' && req.method === 'GET') return json(res, 200, { values: features.get(), labels: features.LABELS });
+  if (p === '/features' && req.method === 'PUT') {
+    const before = features.get();
+    const after = features.save(await readBody(req, 2e3));
+    const changed = Object.keys(after).filter((k) => after[k] !== before[k]).map((k) => `${features.LABELS[k]}: ${after[k] ? 'ligado' : 'desligado'}`);
+    if (changed.length) stats.audit(auth.VENDOR_USERNAME, 'opcoes_site', changed.join(' · '));
+    return json(res, 200, { values: after, labels: features.LABELS });
+  }
   if (p === '/billing' && req.method === 'GET') return json(res, 200, { ...billing.state(), defaults: billing.DEFAULTS });
   if (p === '/billing' && req.method === 'PUT') {
     const before = billing.state().effective;

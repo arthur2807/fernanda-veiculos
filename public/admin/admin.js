@@ -58,6 +58,7 @@
       $('#who').textContent = me.name + ' · ' + ((rolesInfo[me.role] || {}).label || me.role);
       $$('[data-perm]').forEach((x) => { x.hidden = !can(x.dataset.perm); });
       if (showBilling(r.billing)) return; // suspenso: não carrega o resto
+      $('#finance-rate-field').hidden = !(r.features && r.features.financeSim);
       // abre a primeira aba que o perfil pode ver
       const firstTab = $$('.tabs button').find((b) => !b.hidden);
       if (firstTab && !firstTab.classList.contains('on')) firstTab.click();

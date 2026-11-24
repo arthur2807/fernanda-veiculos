@@ -31,7 +31,7 @@
   const beacon = (t, v, c) => { try { navigator.sendBeacon('/api/evt', new Blob([JSON.stringify({ t, v, c })], { type: 'application/json' })); } catch (_) {} };
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href]'); if (!a || a.dataset.share) return;
-    if (a.href.includes('wa.me/')) beacon('wa', a.dataset.id || (document.querySelector('.sim') ? pageVehicle() : ''));
+    if (a.href.includes('wa.me/')) beacon('wa', a.dataset.id || (document.querySelector('.buybox') ? pageVehicle() : ''));
     else if (a.href.startsWith('tel:')) beacon('call', a.dataset.id || pageVehicle());
   });
 

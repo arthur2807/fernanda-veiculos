@@ -91,3 +91,10 @@ button[type=submit]:disabled{opacity:.6;cursor:wait}
 .bform .check{display:flex;gap:8px;align-items:center;font-weight:400;color:#1d2433;font-size:14px}
 .bactions{display:flex;gap:12px;align-items:center}
 @media (max-width:900px){.bstatus{grid-template-columns:1fr}}
+/* opções do site */
+.fform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+.ftoggle{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;border:1.5px solid #dfe3ea;border-radius:10px;padding:12px 14px;cursor:pointer;font-weight:400;color:#1d2433;font-size:14px}
+.ftoggle input{width:20px;height:20px;margin-top:2px}
+.ftoggle small{display:block;color:#5b6880;font-size:12.5px;margin-top:2px}
+.ftoggle:has(input:checked){border-color:#1d2433;background:#f6f7fa}
+@media (max-width:900px){.fform{grid-template-columns:1fr}}

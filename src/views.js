@@ -124,7 +124,7 @@ ${body}
 </div>
 <div class="cmp-bar" id="cmp-bar" hidden><span><strong class="js-cmp-n">0</strong> carro(s) para comparar</span><button type="button" class="link js-cmp-clear">Limpar</button><a class="btn btn-red" href="/comparar">Comparar</a></div>
 ${settings.ga_id && /^G-[A-Z0-9]{4,}$/.test(settings.ga_id) ? `<div class="consent" id="consent" hidden data-ga="${esc(settings.ga_id)}"><p>Usamos cookies de estatística (Google Analytics) para melhorar o site. <a href="/privacidade">Saiba mais</a></p><div><button type="button" class="btn btn-ghost js-consent" data-v="0">Recusar</button><button type="button" class="btn btn-blue js-consent" data-v="1">Aceitar</button></div></div>` : ''}
-<script src="/static/js/site.js?v=5" defer></script>
+<script src="/static/js/site.js?v=6" defer></script>
 </body>
 </html>`;
 }
@@ -160,7 +160,7 @@ function card(v, unitsById) {
       ${v.price_old > v.price ? `<s>${brl(v.price_old)}</s>` : ''}
       <strong>${v.price ? brl(v.price) : 'Consulte'}</strong>
     </div>
-    ${unit ? `<p class="card-unit">${icons.pin}${esc(unit.name)}</p>` : ''}
+    ${unit && require('./features').get().showLocation ? `<p class="card-unit">${icons.pin}${esc(unit.name)}</p>` : ''}
   </div>
 </article>`;
 }

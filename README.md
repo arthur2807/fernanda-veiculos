@@ -54,6 +54,15 @@ As permissões são conferidas no servidor (`src/roles.js`).
 
 Saúde do sistema, requisições, tempo de resposta, erros e reinícios por dia (guardados no banco), funil do site, resultados para a loja (estoque, vendidos, tempo médio até vender, formulários), anúncios mais vistos e uso do painel por perfil e por pessoa. Entra com usuário (`VENDOR_USER`, padrão `suporte`) e senha (`VENDOR_PASSWORD`). Pelo `/suporte` também dá para criar usuários do painel da loja, trocar o perfil, redefinir a senha e desativar/reativar acessos (fica registrado na atividade como "suporte").
 
+### Opções do site (no `/suporte`)
+
+Interruptores controlados pelo proprietário do software:
+
+- **Mostrar a loja nos anúncios**: nome e endereço da loja na página do carro, nos cards do estoque, no filtro "Loja" e na comparação. Desligado, o "Tenho interesse" continua indo para o WhatsApp da loja certa.
+- **Simulador de financiamento**: simulador de parcelas no anúncio, "parcela estimada" na comparação e o campo da taxa nas configurações do painel.
+
+Os dois vêm ligados por padrão.
+
 ### Cobrança do site (no `/suporte`)
 
 Três situações, trocadas com um clique pelo proprietário do software:

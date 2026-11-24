@@ -1,6 +1,7 @@
 'use strict';
 const { openNow } = require('./db');
 const BRAND = require('./brand');
+const features = require('./features');
 const { esc, brl, num, onlyDigits, vehicleUrl, vehicleTitle, photoUrl, waLink, waVehicleText, icons, layout, card, badge } = require('./views');
 
 const PRICE_STEPS = [50000, 70000, 90000, 120000, 150000, 200000, 300000];
@@ -161,7 +162,7 @@ function stock(ctx, { list, total, page, pages, f, facets }) {
       </div>
       <label>Câmbio${sel('cambio', facets.transmissions, f.cambio, 'Todos')}</label>
       <label>Combustível${sel('combustivel', facets.fuels, f.combustivel, 'Todos')}</label>
-      <label>Loja${sel('unidade', ctx.units.map((u) => [u.id, u.name]), f.unidade, 'Todas as lojas')}</label>
+      ${features.get().showLocation ? `<label>Loja${sel('unidade', ctx.units.map((u) => [u.id, u.name]), f.unidade, 'Todas as lojas')}</label>` : ''}
       <input type="hidden" name="ordem" value="${esc(f.ordem)}">
       <button class="btn btn-blue" type="submit">Aplicar filtros</button>
       ${activeCount ? '<a class="clear" href="/estoque">Limpar filtros</a>' : ''}
@@ -198,6 +199,7 @@ function vehicle(ctx, v, similar) {
   const title = `${vehicleTitle(v)} ${v.version} ${v.year_fab}/${v.year_model}`;
   const wa = unit && onlyDigits(unit.whatsapp).length >= 10 ? waLink(unit.whatsapp, waVehicleText(v)) : '';
   const rate = parseFloat(String(ctx.settings.finance_rate).replace(',', '.')) || 1.89;
+  const opts = features.get();
   const specs = [
     ['Ano', `${v.year_fab}/${v.year_model}`], ['Quilometragem', v.condition === '0km' ? '0 km' : `${num(v.km)} km`],
     ['Câmbio', v.transmission], ['Combustível', v.fuel], ['Carroceria', v.body], ['Cor', v.color],
@@ -241,9 +243,9 @@ function vehicle(ctx, v, similar) {
       <button type="button" class="btn btn-ghost js-cmp" data-id="${v.id}" aria-pressed="false">${icons.compare}<span>Comparar</span></button>
       <button type="button" class="btn btn-ghost js-share" data-id="${v.id}" data-title="${esc(title)}" data-price="${v.price ? brl(v.price) : ''}">${icons.share}<span>Compartilhar</span></button>
     </div>
-    ${unit ? `<div class="where">${icons.pin}<div><strong>Disponível na ${esc(unit.name)}</strong><span>${esc(unit.address)}${unit.neighborhood ? ` · ${esc(unit.neighborhood)}` : ''}, ${esc(unit.city)}</span></div></div>` : ''}
+    ${unit && opts.showLocation ? `<div class="where">${icons.pin}<div><strong>Disponível na ${esc(unit.name)}</strong><span>${esc(unit.address)}${unit.neighborhood ? ` · ${esc(unit.neighborhood)}` : ''}, ${esc(unit.city)}</span></div></div>` : ''}
 
-    <div class="sim" data-price="${v.price}" data-rate="${rate}">
+    ${opts.financeSim ? `<div class="sim" data-price="${v.price}" data-rate="${rate}">
       <h2>Simule seu financiamento</h2>
       <label>Entrada <output class="js-entry-out"></output>
         <input type="range" class="js-entry" min="0" max="${v.price}" step="1000" value="${Math.round(v.price * 0.3 / 1000) * 1000}">
@@ -254,7 +256,7 @@ function vehicle(ctx, v, similar) {
       <p class="sim-result">Parcelas a partir de <strong class="js-parcela">—</strong></p>
       <p class="fine">Simulação com taxa de referência de ${String(rate).replace('.', ',')}% a.m. Valores sujeitos a análise de crédito.</p>
       ${wa ? `<a class="btn btn-blue js-sim-wa js-track" data-id="${v.id}" data-wa="${onlyDigits(unit.whatsapp)}" data-car="${esc(`${vehicleTitle(v)} ${v.version} ${v.year_model} (anúncio #${v.id})`)}" href="${wa}" target="_blank" rel="noopener">Enviar simulação pelo WhatsApp</a>` : ''}
-    </div>
+    </div>` : ''}
   </aside>
 
   <div class="details">
@@ -329,6 +331,7 @@ function favorites(ctx, list) {
 }
 
 function compare(ctx, list) {
+  const opts = features.get();
   const rate = parseFloat(String(ctx.settings.finance_rate).replace(',', '.')) / 100 || 0.0189;
   const pmt = (v) => { const pv = v.price * 0.7, n = 48; return rate ? pv * rate / (1 - Math.pow(1 + rate, -n)) : pv / n; };
   const allOpts = [...new Set(list.flatMap((v) => v.options))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
@@ -336,11 +339,11 @@ function compare(ctx, list) {
   const minKm = Math.min(...list.map((v) => v.km));
   const rows = [
     ['Preço', (v) => `<strong class="${v.price === minPrice && list.length > 1 ? 'best' : ''}">${v.price ? brl(v.price) : 'Consulte'}</strong>`],
-    ['Parcela estimada*', (v) => v.price ? `48x ${brl(pmt(v))}` : '—'],
+    ...(opts.financeSim ? [['Parcela estimada*', (v) => v.price ? `48x ${brl(pmt(v))}` : '—']] : []),
     ['Ano', (v) => `${v.year_fab}/${v.year_model}`],
     ['Quilometragem', (v) => `<span class="${v.km === minKm && list.length > 1 ? 'best' : ''}">${v.condition === '0km' ? '0 km' : num(v.km) + ' km'}</span>`],
     ['Câmbio', (v) => esc(v.transmission)], ['Combustível', (v) => esc(v.fuel)], ['Carroceria', (v) => esc(v.body)], ['Cor', (v) => esc(v.color)],
-    ['Loja', (v) => esc((ctx.unitsById[v.unit_id] || {}).name || '—')],
+    ...(opts.showLocation ? [['Loja', (v) => esc((ctx.unitsById[v.unit_id] || {}).name || '—')]] : []),
     ...allOpts.map((o) => [esc(o), (v) => v.options.includes(o) ? '<span class="yes" aria-label="Sim">✓</span>' : '<span class="no" aria-label="Não">—</span>'])
   ];
   const body = `<section class="page-head"><div class="wrap"><h1>Comparar veículos</h1><p>${list.length ? 'Veja lado a lado e escolha o seu.' : 'Escolha até 3 carros no estoque tocando no ícone de comparar.'}</p></div></section>
@@ -356,7 +359,7 @@ function compare(ctx, list) {
     }).join('')}</tr></thead>
     <tbody>${rows.map(([label, fn]) => `<tr><th scope="row">${label}</th>${list.map((v) => `<td>${fn(v)}</td>`).join('')}</tr>`).join('')}</tbody>
   </table></div>
-  <p class="fine">*Estimativa com 30% de entrada e taxa de referência de ${String(ctx.settings.finance_rate).replace('.', ',')}% a.m. Sujeito a análise de crédito.</p>
+  ${opts.financeSim ? `<p class="fine">*Estimativa com 30% de entrada e taxa de referência de ${String(ctx.settings.finance_rate).replace('.', ',')}% a.m. Sujeito a análise de crédito.</p>` : ''}
   ${list.length < 3 ? '<p><a href="/estoque">+ Adicionar outro carro à comparação</a></p>' : ''}` : `<div class="empty"><h2>Nenhum carro selecionado</h2><p>No estoque, toque no ícone <span aria-hidden="true">⇆</span> dos anúncios para comparar até 3 carros.</p><a class="btn btn-blue" href="/estoque">Ver estoque</a></div>`}
 </section>`;
   return layout({ title: 'Comparar veículos', body, ctx });

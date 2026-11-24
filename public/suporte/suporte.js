@@ -12,7 +12,7 @@
   const pct = (a, b) => (b ? (a / b * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : '—');
   const kpi = (l, v, h) => `<div class="rp-kpi"><span class="rp-kl">${esc(l)}</span><b>${v}</b><small>${h || ''}</small></div>`;
   const LEAD = { troca: 'Avaliação de troca', contato: 'Contato', financiamento: 'Financiamento', alerta: 'Me avise quando chegar' };
-  const ACTIONS = { cobranca: 'mudou a cobrança:', login: 'entrou no painel', veiculo_criado: 'cadastrou', veiculo_editado: 'editou', veiculo_excluido: 'excluiu', veiculo_vendido: 'marcou como vendido', veiculo_reservado: 'marcou como reservado', veiculo_disponivel: 'marcou como disponível', exemplos_apagados: 'apagou os exemplos', loja_editada: 'editou a loja', loja_criada: 'adicionou a loja', loja_removida: 'removeu a loja', configuracoes: 'alterou as configurações', usuario_criado: 'criou o usuário', usuario_editado: 'editou o usuário', backup_baixado: 'baixou um backup' };
+  const ACTIONS = { opcoes_site: 'mudou as opções do site:', cobranca: 'mudou a cobrança:', login: 'entrou no painel', veiculo_criado: 'cadastrou', veiculo_editado: 'editou', veiculo_excluido: 'excluiu', veiculo_vendido: 'marcou como vendido', veiculo_reservado: 'marcou como reservado', veiculo_disponivel: 'marcou como disponível', exemplos_apagados: 'apagou os exemplos', loja_editada: 'editou a loja', loja_criada: 'adicionou a loja', loja_removida: 'removeu a loja', configuracoes: 'alterou as configurações', usuario_criado: 'criou o usuário', usuario_editado: 'editou o usuário', backup_baixado: 'baixou um backup' };
   let days = 30;
 
   async function api(path, opts = {}) {
@@ -68,7 +68,7 @@
       $('#login').hidden = true; $('#app').hidden = false;
       if (s.domain) $('#site-name').textContent = ' · ' + s.domain;
       health(s);
-      renderServer(u, s); renderBusiness(u, vr); renderVehicles(vr); renderUsage(u); loadUsers(); loadBilling();
+      renderServer(u, s); renderBusiness(u, vr); renderVehicles(vr); renderUsage(u); loadUsers(); loadBilling(); loadFeatures();
       window.SSReport.render($('#report'), report, { linkVehicles: true });
       const a = s.activity, ct = s.content, st = s.storage;
       kv($('#activity'), [
@@ -166,6 +166,27 @@
       dlg.showModal(); f.pw.focus();
     });
   }
+  // ---------- opções do site (ligar/desligar recursos) ----------
+  const FEAT_HELP = {
+    showLocation: 'Nome e endereço da loja no anúncio, nos cards do estoque, no filtro "Loja" e na comparação. Desligado, o botão de WhatsApp continua indo para a loja certa.',
+    financeSim: 'Simulador de parcelas no anúncio e "parcela estimada" na comparação.'
+  };
+  function paintFeatures(d) {
+    $('#feat-form').innerHTML = Object.keys(d.labels).map((k) => `<label class="ftoggle"><input type="checkbox" name="${k}"${d.values[k] ? ' checked' : ''}><span><b>${esc(d.labels[k])}</b><small>${esc(FEAT_HELP[k] || '')}</small></span></label>`).join('');
+  }
+  async function loadFeatures() { try { paintFeatures(await api('/features')); } catch (_) {} }
+  $('#feat-form').addEventListener('change', async (e) => {
+    if (e.target.type !== 'checkbox') return;
+    const el = e.target; el.disabled = true;
+    try {
+      const d = await api('/features', { method: 'PUT', body: { [el.name]: el.checked } });
+      paintFeatures(d);
+      $('#feat-msg').textContent = `${d.labels[el.name]}: ${d.values[el.name] ? 'ligado' : 'desligado'}. O site muda em alguns segundos.`;
+      setTimeout(() => { $('#feat-msg').textContent = ''; }, 5000);
+    } catch (err) { el.checked = !el.checked; $('#feat-msg').textContent = err.message; }
+    finally { el.disabled = false; }
+  });
+
   // ---------- cobrança: normal / aviso / suspenso ----------
   let billDefaults = {};
   function paintBilling(b) {
