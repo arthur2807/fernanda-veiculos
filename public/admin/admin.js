@@ -15,6 +15,7 @@
     const r = await fetch('/api/admin' + path, { method: opts.method || 'GET', headers: { 'Content-Type': 'application/json' }, body: opts.body ? JSON.stringify(opts.body) : undefined });
     const j = await r.json().catch(() => ({}));
     if (r.status === 401 && path !== '/login') { showLogin(); throw new Error('Sessão expirada'); }
+    if (r.status === 403 && j.mustChange) { showChange(true); throw new Error(j.error); }
     if (r.status === 423 && j.suspended) { showSuspended(j.error); throw new Error(j.error); }
     if (!r.ok) throw new Error(j.error || 'Erro');
     return j;
@@ -25,7 +26,7 @@
   }
 
   // ---------- login ----------
-  function showCard(id) { for (const f of ['login-form', 'forgot-form', 'reset-form']) $('#' + f).hidden = f !== id; }
+  function showCard(id) { for (const f of ['login-form', 'forgot-form', 'reset-form', 'change-form']) $('#' + f).hidden = f !== id; }
   function showLogin() { $('#app').hidden = true; $('#login').hidden = false; showCard('login-form'); }
   const msg = (id, text) => { const el = $(id); el.textContent = text || ''; el.hidden = !text; };
 
@@ -61,10 +62,42 @@
     e.preventDefault();
     const btn = e.target.querySelector('button[type=submit]'); if (btn.disabled) return; btn.disabled = true;
     msg('#login-ok');
-    try { await api('/login', { method: 'POST', body: { username: e.target.username.value.trim(), password: e.target.password.value } }); e.target.password.value = ''; $('#login-err').hidden = true; start(); }
+    try { const typed = e.target.password.value; await api('/login', { method: 'POST', body: { username: e.target.username.value.trim(), password: typed } }); lastLoginPw = typed; e.target.password.value = ''; $('#login-err').hidden = true; start(); }
     catch (err) { const el = $('#login-err'); el.textContent = err.message; el.hidden = false; }
     finally { btn.disabled = false; }
   });
+  // ---------- trocar a própria senha (obrigatório quando a senha é provisória) ----------
+  let lastLoginPw = '', forcedChange = false;
+  function showChange(forced) {
+    forcedChange = forced;
+    const f = $('#change-form'); f.reset(); msg('#change-err');
+    $('#change-title').textContent = forced ? 'Crie sua senha' : 'Trocar minha senha';
+    $('#change-hint').textContent = forced ? 'Sua senha atual é provisória. Crie uma senha só sua para continuar (pelo menos 8 caracteres).' : 'Use pelo menos 8 caracteres. Você continua conectado neste aparelho e sai dos outros.';
+    // logo depois do login a senha atual já é conhecida: não pede de novo
+    $('#change-current').hidden = forced && !!lastLoginPw;
+    f.current.required = !$('#change-current').hidden;
+    $('#change-cancel').textContent = forced ? 'Sair' : 'Cancelar';
+    $('#app').hidden = true; $('#login').hidden = false; showCard('change-form');
+    (f.current.required ? f.current : f.password).focus();
+  }
+  $('#my-pw').addEventListener('click', () => showChange(false));
+  $('#change-cancel').addEventListener('click', async (e) => {
+    e.preventDefault();
+    if (forcedChange) { lastLoginPw = ''; await api('/logout', { method: 'POST' }).catch(() => {}); showLogin(); }
+    else { $('#login').hidden = true; $('#app').hidden = false; }
+  });
+  $('#change-form').addEventListener('submit', async (e) => {
+    e.preventDefault(); msg('#change-err');
+    const f = e.target, pw = f.password.value.trim();
+    if (pw !== f.password2.value.trim()) return msg('#change-err', 'As duas senhas não são iguais.');
+    const btn = f.querySelector('button'); btn.disabled = true;
+    try {
+      await api('/senha', { method: 'POST', body: { current: f.current.required ? f.current.value : lastLoginPw, password: pw } });
+      lastLoginPw = ''; f.reset(); toast('Senha alterada'); start();
+    } catch (err) { msg('#change-err', err.message); if (/atual/.test(err.message)) { lastLoginPw = ''; $('#change-current').hidden = false; f.current.required = true; } }
+    finally { btn.disabled = false; }
+  });
+
   $('#logout').addEventListener('click', async () => { await api('/logout', { method: 'POST' }); showLogin(); });
 
   // situação de cobrança (definida pelo suporte)
@@ -86,6 +119,8 @@
   async function start() {
     try {
       const r = await api('/me'); me = r.user; STORE = r.store || STORE; document.title = 'Painel | ' + STORE; perms = r.perms || []; rolesInfo = r.roles || {}; permsInfo = r.permissions || {};
+      if (me.mustChange) return showChange(true);
+      lastLoginPw = '';
       $('#login').hidden = true; $('#app').hidden = false;
       $('#who').textContent = me.name + ' · ' + ((rolesInfo[me.role] || {}).label || me.role);
       $$('[data-perm]').forEach((x) => { x.hidden = !can(x.dataset.perm); });
@@ -407,7 +442,7 @@
   function askPassword(name) {
     return new Promise((resolve) => {
       const dlg = document.getElementById('pw-dialog'), f = document.getElementById('pw-form');
-      document.getElementById('pw-title').textContent = 'Nova senha para ' + name;
+      document.getElementById('pw-title').textContent = 'Senha provisória para ' + name;
       f.pw.value = '';
       const done = (v) => { f.onsubmit = null; document.getElementById('pw-cancel').onclick = null; dlg.close(); resolve(v); };
       f.onsubmit = (e) => { e.preventDefault(); const v = f.pw.value.trim(); if (v.length < 6) { f.pw.setCustomValidity('Mínimo de 6 caracteres'); f.pw.reportValidity(); f.pw.setCustomValidity(''); return; } done(v); };
@@ -430,7 +465,7 @@
     const list = await api('/users');
     $('#users').innerHTML = list.length ? list.map((u) => `<div class="vrow user-row${u.active ? '' : ' is-vendido'}" data-id="${u.id}">
       <div class="avatar">${esc(u.name.slice(0, 1).toUpperCase())}</div>
-      <div><div class="t">${esc(u.name)} <span class="tag role-${esc(u.role)}">${esc(roleLabel(u.role))}</span>${u.active ? '' : ' <span class="tag">desativado</span>'}</div>
+      <div><div class="t">${esc(u.name)} <span class="tag role-${esc(u.role)}">${esc(roleLabel(u.role))}</span>${u.active ? '' : ' <span class="tag">desativado</span>'}${u.must_change ? ' <span class="tag">senha provisória</span>' : ''}</div>
         <div class="s">usuário: <b>${esc(u.username)}</b> · ${u.email ? 'e-mail: ' + esc(u.email) : '<i>sem e-mail</i>'} · último acesso: ${u.last_login ? new Date(u.last_login.replace(' ', 'T') + 'Z').toLocaleString('pt-BR') : 'nunca'}</div></div>
       <div class="a"><button class="btn sm" data-a="pw">Nova senha</button><button class="btn sm" data-a="email">E-mail</button>
         <select class="role-pick" aria-label="Perfil de ${esc(u.name)}">${Object.keys(rolesInfo).map((k) => `<option value="${k}"${u.role === k ? ' selected' : ''}>${esc(rolesInfo[k].label)}</option>`).join('')}</select>
@@ -440,14 +475,14 @@
   }
   $('#user-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    try { await api('/users', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) }); e.target.reset(); toast('Acesso criado'); loadUsers(); }
+    try { await api('/users', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) }); e.target.reset(); toast('Acesso criado. Na primeira entrada a pessoa cria a própria senha.'); loadUsers(); }
     catch (err) { toast(err.message, true); }
   });
   $('#users').addEventListener('click', async (e) => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const id = +b.closest('.vrow').dataset.id, u = $('#users')._list.find((x) => x.id === id);
     try {
-      if (b.dataset.a === 'pw') { const pw = await askPassword(u.name); if (!pw) return; await api('/users/' + id, { method: 'PUT', body: { password: pw } }); toast('Senha de ' + u.name + ' alterada para: ' + pw); }
+      if (b.dataset.a === 'pw') { const pw = await askPassword(u.name); if (!pw) return; await api('/users/' + id, { method: 'PUT', body: { password: pw } }); toast('Senha provisória de ' + u.name + ': ' + pw + ' (ele(a) cria a própria ao entrar)'); }
       if (b.dataset.a === 'email') { const em = prompt('E-mail de ' + u.name + ' (usado para recuperar a senha). Deixe vazio para remover.', u.email || ''); if (em === null) return; await api('/users/' + id, { method: 'PUT', body: { email: em.trim() } }); toast(em.trim() ? 'E-mail salvo' : 'E-mail removido'); }
       if (b.dataset.a === 'active') await api('/users/' + id, { method: 'PUT', body: { active: !u.active } });
       loadUsers();

@@ -198,7 +198,22 @@ async function adminApi(req, res, url) {
   const need = (perm) => { if (can(perm)) return false; json(res, 403, { error: `O perfil ${roles.ROLES[user.role].label} não tem acesso a isso.` }); return true; };
   const bill = billing.state();
   const billInfo = bill.effective === 'ok' ? { status: 'ok' } : { status: bill.effective, text: bill.text, deadline: bill.effective === 'aviso' ? bill.deadline : '' };
+  // trocar a própria senha (também usado para sair da senha provisória)
+  if (p === '/senha' && m === 'POST') {
+    const rl = auth.rateLimited(req, 'senha');
+    if (rl.blocked) return json(res, 429, { error: 'Muitas tentativas. Aguarde 15 minutos.' });
+    const b = await readBody(req, 2e3);
+    const r = auth.changeOwnPassword(user, b.current, b.password);
+    if (r.error) { if (r.error.includes('atual')) rl.fail(); return json(res, 400, { error: r.error }); }
+    rl.ok();
+    stats.audit(user.username, 'senha_trocada');
+    // a troca encerra as sessões; abre uma nova neste aparelho
+    res.setHeader('Set-Cookie', auth.cookieHeader(req, 'ss_admin', auth.createSession(user.id), 14 * 86400));
+    return json(res, 200, { ok: true });
+  }
   if (p === '/me') return json(res, 200, { ok: true, user, store: BRAND.name, perms: roles.permsOf(user), roles: roles.ROLES, permissions: roles.PERMISSIONS, defaultPassword: auth.defaultPassword && can('config'), billing: billInfo, features: features.get() });
+  // senha provisória: nada além de /me e /senha até criar a própria
+  if (user.mustChange) return json(res, 403, { error: 'Crie sua senha para continuar.', mustChange: true });
   // suspenso: o painel só deixa sair e baixar o backup (os dados continuam sendo da loja)
   if (bill.effective === 'suspenso' && p !== '/backup') return json(res, 423, { error: bill.text, suspended: true });
 
@@ -354,7 +369,7 @@ function checkEmail(email, selfId) {
 }
 /** Rotas /users: listar, criar e editar (perfil, senha, ativo). `actor` vai para o registro de atividade. */
 async function usersApi(req, res, p, m, actor) {
-  if (p === '/users' && m === 'GET') return json(res, 200, db.prepare('SELECT id, name, username, email, role, active, last_login, created_at FROM users ORDER BY active DESC, name').all());
+  if (p === '/users' && m === 'GET') return json(res, 200, db.prepare('SELECT id, name, username, email, role, active, must_change, last_login, created_at FROM users ORDER BY active DESC, name').all());
   if (p === '/users' && m === 'POST') {
     const b = await readBody(req, 10e3);
     const username = norm(b.username).replace(/[^a-z0-9._-]/g, '');
@@ -365,7 +380,7 @@ async function usersApi(req, res, p, m, actor) {
     if (db.prepare('SELECT 1 FROM users WHERE username=?').get(username)) return json(res, 400, { error: 'Esse usuário já existe.' });
     const email = String(b.email || '').trim().toLowerCase();
     const emailErr = checkEmail(email, 0); if (emailErr) return json(res, 400, { error: emailErr });
-    db.prepare('INSERT INTO users(name, username, pass_hash, role, email) VALUES(?,?,?,?,?)').run(String(b.name).trim().slice(0, 80), username, auth.hashPassword(pw), roles.roleOf(b.role), email);
+    db.prepare('INSERT INTO users(name, username, pass_hash, role, email, must_change) VALUES(?,?,?,?,?,1)').run(String(b.name).trim().slice(0, 80), username, auth.hashPassword(pw), roles.roleOf(b.role), email);
     stats.audit(actor, 'usuario_criado', `${username} (${roles.ROLES[roles.roleOf(b.role)].label})`);
     return json(res, 201, { ok: true, username });
   }
@@ -384,10 +399,10 @@ async function usersApi(req, res, p, m, actor) {
     if ('active' in b) { db.prepare('UPDATE users SET active=? WHERE id=?').run(b.active ? 1 : 0, id); if (!b.active) auth.revokeUser(id); }
     if (b.role) db.prepare('UPDATE users SET role=? WHERE id=?').run(roles.roleOf(b.role), id);
     if (pw) {
-      db.prepare('UPDATE users SET pass_hash=? WHERE id=?').run(auth.hashPassword(pw), id);
-      auth.revokeUser(id); // senha trocada: desconecta esse usuário de todos os aparelhos
+      db.prepare('UPDATE users SET pass_hash=?, must_change=1 WHERE id=?').run(auth.hashPassword(pw), id);
+      auth.revokeUser(id); // senha provisória: desconecta esse usuário de todos os aparelhos
     }
-    const what = ['email' in b ? 'e-mail' : '', b.role ? 'perfil → ' + roles.ROLES[roles.roleOf(b.role)].label : '', pw ? 'nova senha' : '', 'active' in b ? (b.active ? 'reativado' : 'desativado') : ''].filter(Boolean).join(', ');
+    const what = ['email' in b ? 'e-mail' : '', b.role ? 'perfil → ' + roles.ROLES[roles.roleOf(b.role)].label : '', pw ? 'senha provisória' : '', 'active' in b ? (b.active ? 'reativado' : 'desativado') : ''].filter(Boolean).join(', ');
     stats.audit(actor, 'usuario_editado', `${u.username}${what ? ' (' + what + ')' : ''}`);
     return json(res, 200, { ok: true });
   }

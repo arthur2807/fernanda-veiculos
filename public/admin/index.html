@@ -32,6 +32,17 @@
     <p class="ok-msg" id="forgot-ok" hidden></p>
     <a href="#" class="forgot-link" data-back>Voltar para o login</a>
   </form>
+  <form class="login-card" id="change-form" hidden>
+    <img src="/static/img/logo-400.png" alt="SuperSport Veículos" width="200">
+    <h1 id="change-title">Crie sua senha</h1>
+    <p id="change-hint">Sua senha atual é provisória. Crie uma senha só sua para continuar (pelo menos 8 caracteres).</p>
+    <label id="change-current">Senha atual<input type="password" name="current" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <label>Nova senha<input type="password" name="password" autocomplete="new-password" minlength="8" required autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <label>Repita a nova senha<input type="password" name="password2" autocomplete="new-password" minlength="8" required autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <button class="btn primary" type="submit">Salvar senha</button>
+    <p class="err" id="change-err" hidden></p>
+    <a href="#" class="forgot-link" id="change-cancel">Cancelar</a>
+  </form>
   <form class="login-card" id="reset-form" hidden>
     <img src="/static/img/logo-400.png" alt="SuperSport Veículos" width="200">
     <h1>Criar nova senha</h1>
@@ -56,7 +67,7 @@
       <button data-tab="usuarios" data-perm="usuarios">Usuários</button>
       <button data-tab="config" data-perm="config">Configurações</button>
     </nav>
-    <div class="bar-right"><span class="who" id="who"></span><a href="/" target="_blank">Ver site ↗</a><button id="logout" class="link">Sair</button></div>
+    <div class="bar-right"><span class="who" id="who"></span><a href="/" target="_blank">Ver site ↗</a><button id="my-pw" class="link">Minha senha</button><button id="logout" class="link">Sair</button></div>
   </header>
   <div id="warn" class="warn" hidden></div>
   <div id="billwarn" class="warn billwarn" role="alert" hidden></div>
@@ -107,7 +118,7 @@
       <label>Nome<input name="name" required></label>
       <label>Usuário (para entrar)<input name="username" required autocapitalize="none" pattern="[a-zA-Z0-9._-]{3,}" placeholder="ex.: joao"></label>
       <label>E-mail (para recuperar a senha)<input name="email" type="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="opcional"></label>
-      <label>Senha inicial<input name="password" required minlength="6" type="text" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+      <label>Senha provisória<input name="password" required minlength="6" type="text" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
       <label>Perfil<select name="role" id="role-select"><option value="vendedor">Vendedor</option><option value="gerente">Gerente</option></select></label>
       <button class="btn primary" type="submit">Criar acesso</button>
     </form>
@@ -210,6 +221,6 @@
 <div id="toast" class="toast" hidden></div>
 <dialog id="matches-dlg" class="small-dlg"><div class="vform"><header><h2>Clientes esperando este carro</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></header><div class="vform-body" id="matches-body"></div><footer><span class="spacer"></span><button type="button" class="btn primary" data-close>Fechar</button></footer></div></dialog>
 <script src="/static/js/report.js?v=3"></script>
-<script src="/static/admin/admin.js?v=12"></script>
+<script src="/static/admin/admin.js?v=13"></script>
 </body>
 </html>

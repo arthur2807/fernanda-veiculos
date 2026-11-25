@@ -23,6 +23,8 @@ CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
 CREATE TABLE IF NOT EXISTS internal (key TEXT PRIMARY KEY, value TEXT);`);
 // e-mail do usuário (para redefinir a senha)
 if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'email')) db.exec("ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''");
+// senha provisória (criada ou trocada por outra pessoa): o usuário precisa criar a própria ao entrar
+if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'must_change')) db.exec('ALTER TABLE users ADD COLUMN must_change INTEGER NOT NULL DEFAULT 0');
 
 const IS_PROD = !!(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID || process.env.NODE_ENV === 'production');
 const DEFAULT_ADMIN_PASSWORD = 'admin123';
@@ -119,8 +121,9 @@ function currentUser(req) {
   const s = db.prepare('SELECT user_id, expires_at FROM sessions WHERE id=?').get(sha(t));
   if (!s || s.expires_at < Date.now()) return null;
   if (s.user_id === 0) return adminBlocked() ? null : ADMIN_USER;
-  const u = db.prepare('SELECT id, name, username, role, active FROM users WHERE id=?').get(s.user_id);
-  return u && u.active ? u : null;
+  const u = db.prepare('SELECT id, name, username, role, active, must_change FROM users WHERE id=?').get(s.user_id);
+  if (!u || !u.active) return null;
+  return { id: u.id, name: u.name, username: u.username, role: u.role, mustChange: !!u.must_change };
 }
 /** Confere usuário e senha (os dois obrigatórios). O usuário principal (ADMIN_USER, padrão "admin") usa ADMIN_PASSWORD. */
 function login(username, password) {
@@ -136,7 +139,18 @@ function login(username, password) {
   // senhas novas são gravadas sem espaços nas pontas; as antigas podem ter sido gravadas com eles
   if (!u || !(checkPassword(trimmed, u.pass_hash) || (trimmed !== raw && checkPassword(raw, u.pass_hash)))) return null;
   db.prepare("UPDATE users SET last_login=datetime('now') WHERE id=?").run(u.id);
-  return { id: u.id, name: u.name, username: u.username, role: u.role };
+  return { id: u.id, name: u.name, username: u.username, role: u.role, mustChange: !!u.must_change };
+}
+
+/** O próprio usuário troca a senha (confere a atual). Devolve {ok} ou {error}. */
+function changeOwnPassword(user, current, next) {
+  const pw = String(next || '').trim();
+  if (pw.length < 8) return { error: 'A nova senha precisa ter pelo menos 8 caracteres.' };
+  if (!login(user.username, current)) return { error: 'A senha atual está incorreta.' };
+  if (pw === String(current || '').trim()) return { error: 'A nova senha precisa ser diferente da atual.' };
+  if (user.id === 0) setAdminPassword(pw);
+  else { db.prepare('UPDATE users SET pass_hash=?, must_change=0 WHERE id=?').run(hashPassword(pw), user.id); revokeUser(user.id); }
+  return { ok: true };
 }
 
 // ---- vendedor do software (painel /suporte) ----
@@ -184,4 +198,4 @@ setInterval(() => {
   for (const [k, h] of hits) if (now - h.at > 3600e3) hits.delete(k);
 }, 10 * 60e3).unref();
 
-module.exports = { hashPassword, checkPassword, cookies, cookieHeader, clientIp, createSession, destroySession, revokeUser, currentUser, login, makeVendorToken, isVendor, vendorLogin, vendorEnabled, rateLimited, throttled, defaultPassword: !process.env.ADMIN_PASSWORD, get adminLoginBlocked() { return adminBlocked(); }, setAdminPassword, setVendorPassword, ADMIN_USERNAME, VENDOR_USERNAME, ADMIN_EMAIL, VENDOR_EMAIL };
+module.exports = { hashPassword, checkPassword, cookies, cookieHeader, clientIp, createSession, destroySession, revokeUser, currentUser, login, changeOwnPassword, makeVendorToken, isVendor, vendorLogin, vendorEnabled, rateLimited, throttled, defaultPassword: !process.env.ADMIN_PASSWORD, get adminLoginBlocked() { return adminBlocked(); }, setAdminPassword, setVendorPassword, ADMIN_USERNAME, VENDOR_USERNAME, ADMIN_EMAIL, VENDOR_EMAIL };

@@ -12,7 +12,7 @@
   const pct = (a, b) => (b ? (a / b * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : '—');
   const kpi = (l, v, h) => `<div class="rp-kpi"><span class="rp-kl">${esc(l)}</span><b>${v}</b><small>${h || ''}</small></div>`;
   const LEAD = { troca: 'Avaliação de troca', contato: 'Contato', financiamento: 'Financiamento', alerta: 'Me avise quando chegar' };
-  const ACTIONS = { opcoes_site: 'mudou as opções do site:', cobranca: 'mudou a cobrança:', login: 'entrou no painel', veiculo_criado: 'cadastrou', veiculo_editado: 'editou', veiculo_excluido: 'excluiu', veiculo_vendido: 'marcou como vendido', veiculo_reservado: 'marcou como reservado', veiculo_disponivel: 'marcou como disponível', exemplos_apagados: 'apagou os exemplos', loja_editada: 'editou a loja', loja_criada: 'adicionou a loja', loja_removida: 'removeu a loja', configuracoes: 'alterou as configurações', usuario_criado: 'criou o usuário', usuario_editado: 'editou o usuário', usuario_excluido: 'excluiu o usuário', backup_baixado: 'baixou um backup', senha_link_enviado: 'pediu link para redefinir a senha', senha_redefinida: 'redefiniu a senha por e-mail' };
+  const ACTIONS = { opcoes_site: 'mudou as opções do site:', cobranca: 'mudou a cobrança:', login: 'entrou no painel', veiculo_criado: 'cadastrou', veiculo_editado: 'editou', veiculo_excluido: 'excluiu', veiculo_vendido: 'marcou como vendido', veiculo_reservado: 'marcou como reservado', veiculo_disponivel: 'marcou como disponível', exemplos_apagados: 'apagou os exemplos', loja_editada: 'editou a loja', loja_criada: 'adicionou a loja', loja_removida: 'removeu a loja', configuracoes: 'alterou as configurações', usuario_criado: 'criou o usuário', usuario_editado: 'editou o usuário', usuario_excluido: 'excluiu o usuário', backup_baixado: 'baixou um backup', senha_link_enviado: 'pediu link para redefinir a senha', senha_redefinida: 'redefiniu a senha por e-mail', senha_trocada: 'trocou a própria senha' };
   let days = 30;
 
   async function api(path, opts = {}) {
@@ -188,7 +188,7 @@
   function askPassword(name) {
     return new Promise((resolve) => {
       const dlg = document.getElementById('pw-dialog'), f = document.getElementById('pw-form');
-      document.getElementById('pw-title').textContent = 'Nova senha para ' + name;
+      document.getElementById('pw-title').textContent = 'Senha provisória para ' + name;
       f.pw.value = '';
       const done = (v) => { f.onsubmit = null; document.getElementById('pw-cancel').onclick = null; dlg.close(); resolve(v); };
       f.onsubmit = (e) => { e.preventDefault(); const v = f.pw.value.trim(); if (v.length < 6) { f.pw.setCustomValidity('Mínimo de 6 caracteres'); f.pw.reportValidity(); f.pw.setCustomValidity(''); return; } done(v); };
@@ -263,7 +263,7 @@
       }
       usersList = await api('/users');
       $('#users').innerHTML = usersList.length ? `<div class="rp-tablewrap"><table class="mini users-t"><thead><tr><th>Nome</th><th>Usuário</th><th>E-mail</th><th>Perfil</th><th>Último acesso</th><th></th></tr></thead><tbody>
-        ${usersList.map((u) => `<tr data-id="${u.id}" class="${u.active ? '' : 'off'}"><td><b>${esc(u.name)}</b>${u.active ? '' : ' <small>(desativado)</small>'}</td><td><code>${esc(u.username)}</code></td><td>${u.email ? esc(u.email) : '<small>—</small>'}</td>
+        ${usersList.map((u) => `<tr data-id="${u.id}" class="${u.active ? '' : 'off'}"><td><b>${esc(u.name)}</b>${u.active ? '' : ' <small>(desativado)</small>'}${u.must_change ? ' <small>(senha provisória)</small>' : ''}</td><td><code>${esc(u.username)}</code></td><td>${u.email ? esc(u.email) : '<small>—</small>'}</td>
           <td><select class="role-pick" aria-label="Perfil de ${esc(u.name)}">${Object.keys(rolesInfo).map((k) => `<option value="${k}"${u.role === k ? ' selected' : ''}>${esc(rolesInfo[k].label)}</option>`).join('')}</select></td>
           <td>${u.last_login ? `${when(u.last_login)} <small>${ago(u.last_login)}</small>` : 'nunca'}</td>
           <td class="r acts"><button type="button" class="sm" data-a="pw">Nova senha</button><button type="button" class="sm" data-a="email">E-mail</button><button type="button" class="sm ${u.active ? 'danger' : ''}" data-a="active">${u.active ? 'Desativar' : 'Reativar'}</button><button type="button" class="sm danger" data-a="delete">Excluir</button></td></tr>`).join('')}
@@ -276,7 +276,7 @@
       const r = await api('/users', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
       const pw = e.target.password.value.trim(), role = roleLabel(e.target.role.value);
       e.target.reset(); $('#role-select').value = 'vendedor';
-      toastU(`Acesso criado: usuário "${r.username}" (${role}). Senha inicial: ${pw}`);
+      toastU(`Acesso criado: usuário "${r.username}" (${role}). Senha provisória: ${pw} — na primeira entrada a pessoa cria a própria.`);
       loadUsers();
     } catch (err) { toastU(err.message, true); }
   });
@@ -286,7 +286,7 @@
     try {
       if (b.dataset.a === 'pw') {
         const pw = await askPassword(u.name); if (!pw) return;
-        await api('/users/' + id, { method: 'PUT', body: { password: pw } }); toastU(`Senha de ${u.name} alterada para: ${pw} — ele(a) precisa entrar de novo.`);
+        await api('/users/' + id, { method: 'PUT', body: { password: pw } }); toastU(`Senha provisória de ${u.name}: ${pw} — ao entrar, ele(a) cria a própria.`);
       }
       if (b.dataset.a === 'email') {
         const em = prompt(`E-mail de ${u.name} (para recuperar a senha). Deixe vazio para remover.`, u.email || ''); if (em === null) return;

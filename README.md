@@ -73,6 +73,10 @@ Três situações, trocadas com um clique pelo proprietário do software:
 
 As mudanças ficam no registro de atividade como "suporte".
 
+### Senha provisória e "Minha senha"
+
+Toda senha definida por outra pessoa (ao criar o acesso ou pelo botão "Nova senha", no painel da loja ou no `/suporte`) é **provisória**: ao entrar, o usuário só consegue criar a própria senha (8+ caracteres) antes de usar o painel. Qualquer usuário pode trocar a própria senha pelo botão "Minha senha" no topo do painel. No acesso principal (`admin`), a senha trocada passa a valer no lugar de `ADMIN_PASSWORD`, como na redefinição por e-mail. Acessos que já existiam antes desta mudança não são obrigados a trocar.
+
 ### Esqueci minha senha
 
 Os dois painéis (`/painel` e `/suporte`) têm o link "Esqueci minha senha". A pessoa digita o usuário ou o e-mail e recebe um link que vale 30 minutos e só funciona uma vez; a resposta é sempre a mesma, exista o acesso ou não. Ao criar a nova senha (8+ caracteres), o acesso é desconectado de todos os aparelhos.

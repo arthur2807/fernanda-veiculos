@@ -94,7 +94,7 @@ function confirm(panel, token, password) {
     const uid = +r.account.slice(2);
     const u = db.prepare('SELECT username, active FROM users WHERE id=?').get(uid);
     if (!u || !u.active) return { error: 'Este acesso foi desativado. Fale com o gerente da loja.' };
-    db.prepare('UPDATE users SET pass_hash=? WHERE id=?').run(auth.hashPassword(pw), uid);
+    db.prepare('UPDATE users SET pass_hash=?, must_change=0 WHERE id=?').run(auth.hashPassword(pw), uid);
     auth.revokeUser(uid);
     username = u.username;
   }
