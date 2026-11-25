@@ -12,7 +12,7 @@
   const pct = (a, b) => (b ? (a / b * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : '—');
   const kpi = (l, v, h) => `<div class="rp-kpi"><span class="rp-kl">${esc(l)}</span><b>${v}</b><small>${h || ''}</small></div>`;
   const LEAD = { troca: 'Avaliação de troca', contato: 'Contato', financiamento: 'Financiamento', alerta: 'Me avise quando chegar' };
-  const ACTIONS = { opcoes_site: 'mudou as opções do site:', cobranca: 'mudou a cobrança:', login: 'entrou no painel', veiculo_criado: 'cadastrou', veiculo_editado: 'editou', veiculo_excluido: 'excluiu', veiculo_vendido: 'marcou como vendido', veiculo_reservado: 'marcou como reservado', veiculo_disponivel: 'marcou como disponível', exemplos_apagados: 'apagou os exemplos', loja_editada: 'editou a loja', loja_criada: 'adicionou a loja', loja_removida: 'removeu a loja', configuracoes: 'alterou as configurações', usuario_criado: 'criou o usuário', usuario_editado: 'editou o usuário', backup_baixado: 'baixou um backup', senha_link_enviado: 'pediu link para redefinir a senha', senha_redefinida: 'redefiniu a senha por e-mail' };
+  const ACTIONS = { opcoes_site: 'mudou as opções do site:', cobranca: 'mudou a cobrança:', login: 'entrou no painel', veiculo_criado: 'cadastrou', veiculo_editado: 'editou', veiculo_excluido: 'excluiu', veiculo_vendido: 'marcou como vendido', veiculo_reservado: 'marcou como reservado', veiculo_disponivel: 'marcou como disponível', exemplos_apagados: 'apagou os exemplos', loja_editada: 'editou a loja', loja_criada: 'adicionou a loja', loja_removida: 'removeu a loja', configuracoes: 'alterou as configurações', usuario_criado: 'criou o usuário', usuario_editado: 'editou o usuário', usuario_excluido: 'excluiu o usuário', backup_baixado: 'baixou um backup', senha_link_enviado: 'pediu link para redefinir a senha', senha_redefinida: 'redefiniu a senha por e-mail' };
   let days = 30;
 
   async function api(path, opts = {}) {
@@ -266,7 +266,7 @@
         ${usersList.map((u) => `<tr data-id="${u.id}" class="${u.active ? '' : 'off'}"><td><b>${esc(u.name)}</b>${u.active ? '' : ' <small>(desativado)</small>'}</td><td><code>${esc(u.username)}</code></td><td>${u.email ? esc(u.email) : '<small>—</small>'}</td>
           <td><select class="role-pick" aria-label="Perfil de ${esc(u.name)}">${Object.keys(rolesInfo).map((k) => `<option value="${k}"${u.role === k ? ' selected' : ''}>${esc(rolesInfo[k].label)}</option>`).join('')}</select></td>
           <td>${u.last_login ? `${when(u.last_login)} <small>${ago(u.last_login)}</small>` : 'nunca'}</td>
-          <td class="r acts"><button type="button" class="sm" data-a="pw">Nova senha</button><button type="button" class="sm" data-a="email">E-mail</button><button type="button" class="sm ${u.active ? 'danger' : ''}" data-a="active">${u.active ? 'Desativar' : 'Reativar'}</button></td></tr>`).join('')}
+          <td class="r acts"><button type="button" class="sm" data-a="pw">Nova senha</button><button type="button" class="sm" data-a="email">E-mail</button><button type="button" class="sm ${u.active ? 'danger' : ''}" data-a="active">${u.active ? 'Desativar' : 'Reativar'}</button><button type="button" class="sm danger" data-a="delete">Excluir</button></td></tr>`).join('')}
         </tbody></table></div>` : '<p class="empty">Nenhum usuário criado ainda. A loja só tem o acesso principal.</p>';
     } catch (err) { $('#users').innerHTML = '<p class="err">' + esc(err.message) + '</p>'; }
   }
@@ -291,6 +291,10 @@
       if (b.dataset.a === 'email') {
         const em = prompt(`E-mail de ${u.name} (para recuperar a senha). Deixe vazio para remover.`, u.email || ''); if (em === null) return;
         await api('/users/' + id, { method: 'PUT', body: { email: em.trim() } }); toastU(em.trim() ? `E-mail de ${u.name} salvo.` : `E-mail de ${u.name} removido.`);
+      }
+      if (b.dataset.a === 'delete') {
+        if (!confirm(`Excluir o usuário ${u.name} (${u.username})? Ele(a) sai do painel na hora e o acesso não pode ser recuperado. O histórico de atividade continua registrado.`)) return;
+        await api('/users/' + id, { method: 'DELETE' }); toastU(`${u.name} excluído(a).`);
       }
       if (b.dataset.a === 'active') {
         if (u.active && !confirm(`Desativar o acesso de ${u.name}? Ele(a) sai do painel na hora.`)) return;

@@ -433,6 +433,18 @@ async function vendorApi(req, res, url) {
   if (p === '/logout' && req.method === 'POST') { res.setHeader('Set-Cookie', auth.cookieHeader(req, 'ss_vendor', '', 0)); return json(res, 200, { ok: true }); }
   if (await resetApi(req, res, p, req.method, url, 'suporte', reset.enabled() && !!auth.VENDOR_EMAIL)) return;
   if (!auth.isVendor(req)) return json(res, 401, { error: 'Não autorizado' });
+  // excluir usuário: só pelo /suporte
+  const del = p.match(/^\/users\/(\d+)$/);
+  if (del && req.method === 'DELETE') {
+    const id = +del[1];
+    const u = db.prepare('SELECT username, name FROM users WHERE id=?').get(id);
+    if (!u) return json(res, 404, { error: 'Usuário não encontrado' });
+    auth.revokeUser(id);
+    db.prepare('DELETE FROM password_resets WHERE account=?').run('u:' + id);
+    db.prepare('DELETE FROM users WHERE id=?').run(id);
+    stats.audit(auth.VENDOR_USERNAME, 'usuario_excluido', `${u.username} (${u.name})`);
+    return json(res, 200, { ok: true });
+  }
   if (p.startsWith('/users')) return usersApi(req, res, p, req.method, auth.VENDOR_USERNAME);
   if (p === '/roles') return json(res, 200, { roles: roles.ROLES, permissions: roles.PERMISSIONS });
   if (p === '/features' && req.method === 'GET') return json(res, 200, { values: features.get(), labels: features.LABELS });
