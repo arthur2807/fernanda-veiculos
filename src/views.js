@@ -19,11 +19,15 @@ function waLink(number, text) {
   const n = onlyDigits(number);
   return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
 }
+function waVisitText(v) {
+  return `Olá! Vi no site o ${v.brand} ${v.model} ${v.version} ${v.year_fab}/${v.year_model} (anúncio #${v.id}) e gostaria de agendar uma visita para ver o carro. Qual dia e horário ficam melhor?`;
+}
 function waVehicleText(v) {
   return `Olá! Vi no site e tenho interesse no ${v.brand} ${v.model} ${v.version} ${v.year_fab}/${v.year_model} (anúncio #${v.id}) por ${brl(v.price)}. Ainda está disponível?`;
 }
 
 const icons = {
+  calendar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zm12 8H5v9h14zM5 8h14V6H5zm2 4h4v4H7z"/></svg>',
   wa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.4zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4A9.8 9.8 0 1 1 12 21.8zm8.4-18.2A11.8 11.8 0 0 0 1.7 17.8L0 24l6.3-1.7A11.8 11.8 0 0 0 24 12c0-3.2-1.2-6.1-3.5-8.4z"/></svg>',
   phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>',
   pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>',
@@ -165,4 +169,4 @@ function card(v, unitsById) {
 </article>`;
 }
 
-module.exports = { esc, brl, num, slugify, onlyDigits, vehicleUrl, vehicleTitle, photoUrl, waLink, waVehicleText, icons, layout, card, badge };
+module.exports = { esc, brl, num, slugify, onlyDigits, vehicleUrl, vehicleTitle, photoUrl, waLink, waVehicleText, waVisitText, icons, layout, card, badge };

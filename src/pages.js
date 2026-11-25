@@ -2,7 +2,7 @@
 const { openNow } = require('./db');
 const BRAND = require('./brand');
 const features = require('./features');
-const { esc, brl, num, onlyDigits, vehicleUrl, vehicleTitle, photoUrl, waLink, waVehicleText, icons, layout, card, badge } = require('./views');
+const { esc, brl, num, onlyDigits, vehicleUrl, vehicleTitle, photoUrl, waLink, waVehicleText, waVisitText, icons, layout, card, badge } = require('./views');
 
 const PRICE_STEPS = [50000, 70000, 90000, 120000, 150000, 200000, 300000];
 
@@ -236,6 +236,7 @@ function vehicle(ctx, v, similar) {
     ${v.status === 'vendido' ? `<div class="sold-note">Este veículo já foi vendido. Veja opções parecidas abaixo ou fale com a gente.</div>` : ''}
     ${v.status === 'reservado' ? `<div class="sold-note res">Veículo reservado. Fale com a gente para entrar na fila de espera.</div>` : ''}
     ${wa ? `<a class="btn btn-wa btn-lg js-track" data-id="${v.id}" href="${wa}" target="_blank" rel="noopener">${icons.wa} Tenho interesse</a>` : ''}
+    ${wa && v.status !== 'vendido' ? `<a class="btn btn-ghost btn-lg js-track" data-id="${v.id}" href="${waLink(unit.whatsapp, waVisitText(v))}" target="_blank" rel="noopener">${icons.calendar} Agendar visita</a>` : ''}
     ${unit && unit.phone ? `<a class="btn btn-ghost btn-lg" data-id="${v.id}" href="tel:${onlyDigits(unit.phone)}">${icons.phone} Ligar para a loja</a>` : ''}
     <a class="btn btn-ghost btn-lg" href="/venda-seu-carro?veiculo=${v.id}">${icons.swap} Quero dar meu carro na troca</a>
     <div class="two-btn three-btn">
