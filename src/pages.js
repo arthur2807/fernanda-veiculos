@@ -67,7 +67,7 @@ ${featured.length ? `<section class="section">
 
 <section class="cta-band">
   <div class="wrap cta-in">
-    <div><h2>Quer vender ou trocar seu carro?</h2><p>Mande os dados e a gente avalia sem compromisso.</p></div>
+    <div><h2>Quer trocar seu carro?</h2><p>Mande os dados e a gente avalia sem compromisso.</p></div>
     <a href="/venda-seu-carro" class="btn btn-white">Avaliar meu carro</a>
   </div>
 </section>
