@@ -77,7 +77,7 @@ ${ogImage && site ? `<meta property="og:image" content="${esc(site + ogImage)}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/style.css?v=8">
+<link rel="stylesheet" href="/static/css/style.css?v=9">
 <link rel="stylesheet" href="/theme.css?v=1">
 ${head}
 </head>
@@ -103,12 +103,12 @@ ${body}
       <p>${esc(settings.about)}</p>
       ${settings.instagram ? `<a class="social" href="${esc(settings.instagram)}" target="_blank" rel="noopener">${icons.insta} Instagram</a>` : ''}
     </div>
-    ${units.map((u) => `<div class="footer-unit">
+    <div class="footer-units">${units.map((u) => `<div class="footer-unit">
       <h3>${esc(u.name)}</h3>
       <p>${icons.pin}<span>${esc(u.address)}${u.neighborhood ? ` · ${esc(u.neighborhood)}` : ''}<br>${esc(u.city)}</span></p>
       ${u.phone ? `<p>${icons.phone}<a href="tel:${onlyDigits(u.phone)}">${esc(u.phone)}</a></p>` : ''}
       ${u.hours ? `<p>${icons.clock}<span>${esc(u.hours)}</span></p>` : ''}
-    </div>`).join('')}
+    </div>`).join('')}</div>
   </div>
   <div class="wrap footer-bottom">
     <span>© ${new Date().getFullYear()} ${esc(BRAND.name)}. Todos os direitos reservados.</span>
