@@ -25,10 +25,42 @@
   }
 
   // ---------- login ----------
-  function showLogin() { $('#app').hidden = true; $('#login').hidden = false; }
+  function showCard(id) { for (const f of ['login-form', 'forgot-form', 'reset-form']) $('#' + f).hidden = f !== id; }
+  function showLogin() { $('#app').hidden = true; $('#login').hidden = false; showCard('login-form'); }
+  const msg = (id, text) => { const el = $(id); el.textContent = text || ''; el.hidden = !text; };
+
+  // ---------- esqueci minha senha / criar nova senha ----------
+  const resetToken = new URLSearchParams(location.search).get('redefinir');
+  api('/esqueci').then((r) => { $('#forgot-link').hidden = !r.enabled; }).catch(() => {});
+  $('#forgot-link').addEventListener('click', (e) => { e.preventDefault(); msg('#forgot-err'); msg('#forgot-ok'); showCard('forgot-form'); $('#forgot-form').ident.value = $('#login-form').username.value; $('#forgot-form').ident.focus(); });
+  document.querySelectorAll('#login [data-back]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); history.replaceState(null, '', location.pathname); showCard('login-form'); }));
+  $('#forgot-form').addEventListener('submit', async (e) => {
+    e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true; msg('#forgot-err'); msg('#forgot-ok');
+    try { const r = await api('/esqueci', { method: 'POST', body: { ident: e.target.ident.value.trim() } }); msg('#forgot-ok', r.message); }
+    catch (err) { msg('#forgot-err', err.message); }
+    finally { btn.disabled = false; }
+  });
+  $('#reset-form').addEventListener('submit', async (e) => {
+    e.preventDefault(); msg('#reset-err');
+    const pw = e.target.password.value.trim();
+    if (pw !== e.target.password2.value.trim()) return msg('#reset-err', 'As duas senhas não são iguais.');
+    const btn = e.target.querySelector('button'); btn.disabled = true;
+    try {
+      const r = await api('/redefinir', { method: 'POST', body: { token: resetToken, password: pw } });
+      history.replaceState(null, '', location.pathname); e.target.reset(); showCard('login-form');
+      $('#login-form').username.value = r.username; msg('#login-ok', 'Senha alterada. Entre com a nova senha.'); $('#login-form').password.focus();
+    } catch (err) { msg('#reset-err', err.message); }
+    finally { btn.disabled = false; }
+  });
+  async function showReset() {
+    $('#app').hidden = true; $('#login').hidden = false; showCard('reset-form');
+    try { const r = await api('/redefinir?t=' + encodeURIComponent(resetToken)); if (!r.valid) { msg('#reset-err', 'Este link expirou ou já foi usado. Peça um novo em "Esqueci minha senha".'); document.querySelectorAll('#reset-form label, #reset-form button, #reset-form p:not(.err)').forEach((el) => { el.hidden = true; }); } }
+    catch (_) {}
+  }
   $('#login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('button[type=submit]'); if (btn.disabled) return; btn.disabled = true;
+    msg('#login-ok');
     try { await api('/login', { method: 'POST', body: { username: e.target.username.value.trim(), password: e.target.password.value } }); e.target.password.value = ''; $('#login-err').hidden = true; start(); }
     catch (err) { const el = $('#login-err'); el.textContent = err.message; el.hidden = false; }
     finally { btn.disabled = false; }
@@ -399,8 +431,8 @@
     $('#users').innerHTML = list.length ? list.map((u) => `<div class="vrow user-row${u.active ? '' : ' is-vendido'}" data-id="${u.id}">
       <div class="avatar">${esc(u.name.slice(0, 1).toUpperCase())}</div>
       <div><div class="t">${esc(u.name)} <span class="tag role-${esc(u.role)}">${esc(roleLabel(u.role))}</span>${u.active ? '' : ' <span class="tag">desativado</span>'}</div>
-        <div class="s">usuário: <b>${esc(u.username)}</b> · último acesso: ${u.last_login ? new Date(u.last_login.replace(' ', 'T') + 'Z').toLocaleString('pt-BR') : 'nunca'}</div></div>
-      <div class="a"><button class="btn sm" data-a="pw">Nova senha</button>
+        <div class="s">usuário: <b>${esc(u.username)}</b> · ${u.email ? 'e-mail: ' + esc(u.email) : '<i>sem e-mail</i>'} · último acesso: ${u.last_login ? new Date(u.last_login.replace(' ', 'T') + 'Z').toLocaleString('pt-BR') : 'nunca'}</div></div>
+      <div class="a"><button class="btn sm" data-a="pw">Nova senha</button><button class="btn sm" data-a="email">E-mail</button>
         <select class="role-pick" aria-label="Perfil de ${esc(u.name)}">${Object.keys(rolesInfo).map((k) => `<option value="${k}"${u.role === k ? ' selected' : ''}>${esc(rolesInfo[k].label)}</option>`).join('')}</select>
         <button class="btn sm ${u.active ? 'danger' : ''}" data-a="active">${u.active ? 'Desativar' : 'Reativar'}</button></div>
     </div>`).join('') : '<p class="hint">Nenhum usuário criado ainda. Por enquanto só o acesso principal existe.</p>';
@@ -416,6 +448,7 @@
     const id = +b.closest('.vrow').dataset.id, u = $('#users')._list.find((x) => x.id === id);
     try {
       if (b.dataset.a === 'pw') { const pw = await askPassword(u.name); if (!pw) return; await api('/users/' + id, { method: 'PUT', body: { password: pw } }); toast('Senha de ' + u.name + ' alterada para: ' + pw); }
+      if (b.dataset.a === 'email') { const em = prompt('E-mail de ' + u.name + ' (usado para recuperar a senha). Deixe vazio para remover.', u.email || ''); if (em === null) return; await api('/users/' + id, { method: 'PUT', body: { email: em.trim() } }); toast(em.trim() ? 'E-mail salvo' : 'E-mail removido'); }
       if (b.dataset.a === 'active') await api('/users/' + id, { method: 'PUT', body: { active: !u.active } });
       loadUsers();
     } catch (err) { toast(err.message, true); }
@@ -579,5 +612,5 @@
     } catch (err) { $('#vs-body').innerHTML = '<p class="hint">' + esc(err.message) + '</p>'; }
   }
 
-  start();
+  if (resetToken) showReset(); else start();
 })();

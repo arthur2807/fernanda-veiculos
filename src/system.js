@@ -77,6 +77,9 @@ function info() {
       adminPasswordSet: !!process.env.ADMIN_PASSWORD,
       adminLoginBlocked: require('./auth').adminLoginBlocked,
       sessionSecretSet: !!process.env.SESSION_SECRET,
+      mailEnabled: require('./mailer').enabled(),
+      adminEmailSet: !!process.env.ADMIN_EMAIL,
+      vendorEmailSet: !!process.env.VENDOR_EMAIL,
       dataDirSet: !!process.env.DATA_DIR,
       siteUrl: g("SELECT value v FROM settings WHERE key='site_url'")?.v || '',
       gaId: g("SELECT value v FROM settings WHERE key='ga_id'")?.v || ''

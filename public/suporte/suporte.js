@@ -12,7 +12,7 @@
   const pct = (a, b) => (b ? (a / b * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : '—');
   const kpi = (l, v, h) => `<div class="rp-kpi"><span class="rp-kl">${esc(l)}</span><b>${v}</b><small>${h || ''}</small></div>`;
   const LEAD = { troca: 'Avaliação de troca', contato: 'Contato', financiamento: 'Financiamento', alerta: 'Me avise quando chegar' };
-  const ACTIONS = { opcoes_site: 'mudou as opções do site:', cobranca: 'mudou a cobrança:', login: 'entrou no painel', veiculo_criado: 'cadastrou', veiculo_editado: 'editou', veiculo_excluido: 'excluiu', veiculo_vendido: 'marcou como vendido', veiculo_reservado: 'marcou como reservado', veiculo_disponivel: 'marcou como disponível', exemplos_apagados: 'apagou os exemplos', loja_editada: 'editou a loja', loja_criada: 'adicionou a loja', loja_removida: 'removeu a loja', configuracoes: 'alterou as configurações', usuario_criado: 'criou o usuário', usuario_editado: 'editou o usuário', backup_baixado: 'baixou um backup' };
+  const ACTIONS = { opcoes_site: 'mudou as opções do site:', cobranca: 'mudou a cobrança:', login: 'entrou no painel', veiculo_criado: 'cadastrou', veiculo_editado: 'editou', veiculo_excluido: 'excluiu', veiculo_vendido: 'marcou como vendido', veiculo_reservado: 'marcou como reservado', veiculo_disponivel: 'marcou como disponível', exemplos_apagados: 'apagou os exemplos', loja_editada: 'editou a loja', loja_criada: 'adicionou a loja', loja_removida: 'removeu a loja', configuracoes: 'alterou as configurações', usuario_criado: 'criou o usuário', usuario_editado: 'editou o usuário', backup_baixado: 'baixou um backup', senha_link_enviado: 'pediu link para redefinir a senha', senha_redefinida: 'redefiniu a senha por e-mail' };
   let days = 30;
 
   async function api(path, opts = {}) {
@@ -22,10 +22,40 @@
     if (!r.ok) throw new Error(j.error || 'Erro');
     return j;
   }
-  function showLogin() { $('#app').hidden = true; $('#login').hidden = false; }
+  function showCard(id) { for (const f of ['login-form', 'forgot-form', 'reset-form']) $('#' + f).hidden = f !== id; }
+  function showLogin() { $('#app').hidden = true; $('#login').hidden = false; showCard('login-form'); }
+  const msg = (id, text) => { const el = $(id); el.textContent = text || ''; el.hidden = !text; };
+  const resetToken = new URLSearchParams(location.search).get('redefinir');
+  api('/esqueci').then((r) => { $('#forgot-link').hidden = !r.enabled; }).catch(() => {});
+  $('#forgot-link').addEventListener('click', (e) => { e.preventDefault(); msg('#forgot-err'); msg('#forgot-ok'); showCard('forgot-form'); $('#forgot-form').ident.focus(); });
+  document.querySelectorAll('#login [data-back]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); history.replaceState(null, '', location.pathname); showCard('login-form'); }));
+  $('#forgot-form').addEventListener('submit', async (e) => {
+    e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true; msg('#forgot-err'); msg('#forgot-ok');
+    try { const r = await api('/esqueci', { method: 'POST', body: { ident: e.target.ident.value.trim() } }); msg('#forgot-ok', r.message); }
+    catch (err) { msg('#forgot-err', err.message); }
+    finally { btn.disabled = false; }
+  });
+  $('#reset-form').addEventListener('submit', async (e) => {
+    e.preventDefault(); msg('#reset-err');
+    const pw = e.target.password.value.trim();
+    if (pw !== e.target.password2.value.trim()) return msg('#reset-err', 'As duas senhas não são iguais.');
+    const btn = e.target.querySelector('button'); btn.disabled = true;
+    try {
+      const r = await api('/redefinir', { method: 'POST', body: { token: resetToken, password: pw } });
+      history.replaceState(null, '', location.pathname); e.target.reset(); showCard('login-form');
+      $('#login-form').username.value = r.username; msg('#login-ok', 'Senha alterada. Entre com a nova senha.'); $('#login-form').password.focus();
+    } catch (err) { msg('#reset-err', err.message); }
+    finally { btn.disabled = false; }
+  });
+  async function showReset() {
+    $('#app').hidden = true; $('#login').hidden = false; showCard('reset-form');
+    try { const r = await api('/redefinir?t=' + encodeURIComponent(resetToken)); if (!r.valid) { msg('#reset-err', 'Este link expirou ou já foi usado. Peça um novo em "Esqueci minha senha".'); document.querySelectorAll('#reset-form label, #reset-form button, #reset-form p:not(.err)').forEach((el) => { el.hidden = true; }); } }
+    catch (_) {}
+  }
   $('#login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.target.querySelector('button[type=submit]'); if (btn.disabled) return; btn.disabled = true;
+    msg('#login-ok');
     try { await api('/login', { method: 'POST', body: { username: e.target.username.value.trim(), password: e.target.password.value } }); e.target.reset(); $('#login-err').hidden = true; load(); }
     catch (err) { const el = $('#login-err'); el.textContent = err.message; el.hidden = false; }
     finally { btn.disabled = false; }
@@ -53,6 +83,7 @@
       [ct.demo ? 'warn' : 'ok', ct.demo ? `${ct.demo} veículo(s) de exemplo ainda no site` : 'Sem veículos de exemplo'],
       [ct.withoutPhotos ? 'warn' : 'ok', ct.withoutPhotos ? `${ct.withoutPhotos} anúncio(s) sem foto` : 'Todos os anúncios têm foto'],
       [ct.unitsMissingHours ? 'warn' : 'ok', ct.unitsMissingHours ? `${ct.unitsMissingHours} loja(s) sem horário` : 'Horários das lojas preenchidos'],
+      [c.mailEnabled ? 'ok' : 'warn', c.mailEnabled ? `E-mail de redefinição de senha ativo${c.adminEmailSet ? '' : ' (falta ADMIN_EMAIL para o acesso principal)'}${c.vendorEmailSet ? '' : ' (falta VENDOR_EMAIL para o suporte)'}` : '"Esqueci minha senha" desligado: defina RESEND_API_KEY e MAIL_FROM'],
       [c.siteUrl ? 'ok' : 'warn', c.siteUrl ? 'Endereço do site configurado' : 'Endereço do site não configurado (SEO)'],
       [sinceLogin <= 14 ? 'ok' : 'warn', sinceLogin === Infinity ? 'A loja ainda não entrou no painel' : sinceLogin <= 14 ? 'Loja usando o painel' : `Loja sem entrar no painel ${ago(a.lastLogin)}`]
     ];
@@ -231,11 +262,11 @@
         $('#role-select').innerHTML = Object.keys(rolesInfo).map((k) => `<option value="${k}"${k === 'vendedor' ? ' selected' : ''} title="${esc(rolesInfo[k].description)}">${esc(rolesInfo[k].label)}</option>`).join('');
       }
       usersList = await api('/users');
-      $('#users').innerHTML = usersList.length ? `<div class="rp-tablewrap"><table class="mini users-t"><thead><tr><th>Nome</th><th>Usuário</th><th>Perfil</th><th>Último acesso</th><th></th></tr></thead><tbody>
-        ${usersList.map((u) => `<tr data-id="${u.id}" class="${u.active ? '' : 'off'}"><td><b>${esc(u.name)}</b>${u.active ? '' : ' <small>(desativado)</small>'}</td><td><code>${esc(u.username)}</code></td>
+      $('#users').innerHTML = usersList.length ? `<div class="rp-tablewrap"><table class="mini users-t"><thead><tr><th>Nome</th><th>Usuário</th><th>E-mail</th><th>Perfil</th><th>Último acesso</th><th></th></tr></thead><tbody>
+        ${usersList.map((u) => `<tr data-id="${u.id}" class="${u.active ? '' : 'off'}"><td><b>${esc(u.name)}</b>${u.active ? '' : ' <small>(desativado)</small>'}</td><td><code>${esc(u.username)}</code></td><td>${u.email ? esc(u.email) : '<small>—</small>'}</td>
           <td><select class="role-pick" aria-label="Perfil de ${esc(u.name)}">${Object.keys(rolesInfo).map((k) => `<option value="${k}"${u.role === k ? ' selected' : ''}>${esc(rolesInfo[k].label)}</option>`).join('')}</select></td>
           <td>${u.last_login ? `${when(u.last_login)} <small>${ago(u.last_login)}</small>` : 'nunca'}</td>
-          <td class="r acts"><button type="button" class="sm" data-a="pw">Nova senha</button><button type="button" class="sm ${u.active ? 'danger' : ''}" data-a="active">${u.active ? 'Desativar' : 'Reativar'}</button></td></tr>`).join('')}
+          <td class="r acts"><button type="button" class="sm" data-a="pw">Nova senha</button><button type="button" class="sm" data-a="email">E-mail</button><button type="button" class="sm ${u.active ? 'danger' : ''}" data-a="active">${u.active ? 'Desativar' : 'Reativar'}</button></td></tr>`).join('')}
         </tbody></table></div>` : '<p class="empty">Nenhum usuário criado ainda. A loja só tem o acesso principal.</p>';
     } catch (err) { $('#users').innerHTML = '<p class="err">' + esc(err.message) + '</p>'; }
   }
@@ -257,6 +288,10 @@
         const pw = await askPassword(u.name); if (!pw) return;
         await api('/users/' + id, { method: 'PUT', body: { password: pw } }); toastU(`Senha de ${u.name} alterada para: ${pw} — ele(a) precisa entrar de novo.`);
       }
+      if (b.dataset.a === 'email') {
+        const em = prompt(`E-mail de ${u.name} (para recuperar a senha). Deixe vazio para remover.`, u.email || ''); if (em === null) return;
+        await api('/users/' + id, { method: 'PUT', body: { email: em.trim() } }); toastU(em.trim() ? `E-mail de ${u.name} salvo.` : `E-mail de ${u.name} removido.`);
+      }
       if (b.dataset.a === 'active') {
         if (u.active && !confirm(`Desativar o acesso de ${u.name}? Ele(a) sai do painel na hora.`)) return;
         await api('/users/' + id, { method: 'PUT', body: { active: !u.active } }); toastU(`${u.name} ${u.active ? 'desativado(a)' : 'reativado(a)'}.`);
@@ -272,5 +307,5 @@
     loadUsers();
   });
 
-  load();
+  if (resetToken) showReset(); else load();
 })();

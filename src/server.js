@@ -11,6 +11,7 @@ const pages = require('./pages');
 const roles = require('./roles');
 const billing = require('./billing');
 const features = require('./features');
+const reset = require('./reset');
 const { esc, vehicleUrl } = require('./views');
 
 const BRAND = require('./brand');
@@ -188,6 +189,7 @@ async function adminApi(req, res, url) {
     return json(res, 200, { ok: true });
   }
   if (p === '/logout' && m === 'POST') { auth.destroySession(req); res.setHeader('Set-Cookie', auth.cookieHeader(req, 'ss_admin', '', 0)); return json(res, 200, { ok: true }); }
+  if (await resetApi(req, res, p, m, url, 'painel', reset.enabled())) return;
   const user = auth.currentUser(req);
   if (!user) return json(res, 401, { error: 'Não autorizado' });
   user.role = roles.roleOf(user.role);
@@ -343,9 +345,16 @@ async function adminApi(req, res, url) {
 }
 
 // ---------- usuários da loja (usado pelo painel da loja e pelo /suporte) ----------
+/** E-mail opcional; se informado, precisa ser válido e não pode estar em outro acesso. */
+function checkEmail(email, selfId) {
+  if (!email) return '';
+  if (!reset.validEmail(email)) return 'E-mail inválido.';
+  if (email === auth.ADMIN_EMAIL || email === auth.VENDOR_EMAIL || db.prepare('SELECT 1 FROM users WHERE lower(email)=? AND id!=?').get(email, selfId)) return 'Esse e-mail já está em outro acesso.';
+  return '';
+}
 /** Rotas /users: listar, criar e editar (perfil, senha, ativo). `actor` vai para o registro de atividade. */
 async function usersApi(req, res, p, m, actor) {
-  if (p === '/users' && m === 'GET') return json(res, 200, db.prepare('SELECT id, name, username, role, active, last_login, created_at FROM users ORDER BY active DESC, name').all());
+  if (p === '/users' && m === 'GET') return json(res, 200, db.prepare('SELECT id, name, username, email, role, active, last_login, created_at FROM users ORDER BY active DESC, name').all());
   if (p === '/users' && m === 'POST') {
     const b = await readBody(req, 10e3);
     const username = norm(b.username).replace(/[^a-z0-9._-]/g, '');
@@ -354,7 +363,9 @@ async function usersApi(req, res, p, m, actor) {
     const pw = String(b.password || '').trim(); // o teclado do celular costuma pôr espaço no fim
     if (pw.length < 6) return json(res, 400, { error: 'A senha precisa ter pelo menos 6 caracteres.' });
     if (db.prepare('SELECT 1 FROM users WHERE username=?').get(username)) return json(res, 400, { error: 'Esse usuário já existe.' });
-    db.prepare('INSERT INTO users(name, username, pass_hash, role) VALUES(?,?,?,?)').run(String(b.name).trim().slice(0, 80), username, auth.hashPassword(pw), roles.roleOf(b.role));
+    const email = String(b.email || '').trim().toLowerCase();
+    const emailErr = checkEmail(email, 0); if (emailErr) return json(res, 400, { error: emailErr });
+    db.prepare('INSERT INTO users(name, username, pass_hash, role, email) VALUES(?,?,?,?,?)').run(String(b.name).trim().slice(0, 80), username, auth.hashPassword(pw), roles.roleOf(b.role), email);
     stats.audit(actor, 'usuario_criado', `${username} (${roles.ROLES[roles.roleOf(b.role)].label})`);
     return json(res, 201, { ok: true, username });
   }
@@ -365,17 +376,45 @@ async function usersApi(req, res, p, m, actor) {
     if (!u) return json(res, 404, { error: 'Usuário não encontrado' });
     const pw = b.password == null ? '' : String(b.password).trim();
     if (b.password != null && b.password !== '' && pw.length < 6) return json(res, 400, { error: 'A senha precisa ter pelo menos 6 caracteres.' });
+    if ('email' in b) {
+      const email = String(b.email || '').trim().toLowerCase();
+      const emailErr = checkEmail(email, id); if (emailErr) return json(res, 400, { error: emailErr });
+      db.prepare('UPDATE users SET email=? WHERE id=?').run(email, id);
+    }
     if ('active' in b) { db.prepare('UPDATE users SET active=? WHERE id=?').run(b.active ? 1 : 0, id); if (!b.active) auth.revokeUser(id); }
     if (b.role) db.prepare('UPDATE users SET role=? WHERE id=?').run(roles.roleOf(b.role), id);
     if (pw) {
       db.prepare('UPDATE users SET pass_hash=? WHERE id=?').run(auth.hashPassword(pw), id);
       auth.revokeUser(id); // senha trocada: desconecta esse usuário de todos os aparelhos
     }
-    const what = [b.role ? 'perfil → ' + roles.ROLES[roles.roleOf(b.role)].label : '', pw ? 'nova senha' : '', 'active' in b ? (b.active ? 'reativado' : 'desativado') : ''].filter(Boolean).join(', ');
+    const what = ['email' in b ? 'e-mail' : '', b.role ? 'perfil → ' + roles.ROLES[roles.roleOf(b.role)].label : '', pw ? 'nova senha' : '', 'active' in b ? (b.active ? 'reativado' : 'desativado') : ''].filter(Boolean).join(', ');
     stats.audit(actor, 'usuario_editado', `${u.username}${what ? ' (' + what + ')' : ''}`);
     return json(res, 200, { ok: true });
   }
   return json(res, 404, { error: 'Rota não encontrada' });
+}
+
+// ---------- "Esqueci minha senha" (painel da loja e /suporte) ----------
+/** Rotas /esqueci e /redefinir. Devolve true se tratou a requisição. */
+async function resetApi(req, res, p, m, url, panel, enabled) {
+  if (p === '/esqueci' && m === 'GET') { json(res, 200, { enabled }); return true; }
+  if (p === '/esqueci' && m === 'POST') {
+    if (!enabled) { json(res, 404, { error: 'Redefinição por e-mail não está disponível.' }); return true; }
+    if (auth.throttled(req, 'reset-' + panel, 5, 15 * 60e3)) { json(res, 429, { error: 'Muitos pedidos agora há pouco. Aguarde 15 minutos.' }); return true; }
+    const b = await readBody(req, 2e3);
+    await reset.request(req, panel, b.ident);
+    json(res, 200, { ok: true, message: 'Se esse usuário ou e-mail tiver um e-mail cadastrado, enviamos um link para criar uma nova senha. Confira também a caixa de spam.' });
+    return true;
+  }
+  if (p === '/redefinir' && m === 'GET') { json(res, 200, { valid: reset.valid(panel, url.searchParams.get('t')) }); return true; }
+  if (p === '/redefinir' && m === 'POST') {
+    if (auth.throttled(req, 'reset-confirm', 20, 15 * 60e3)) { json(res, 429, { error: 'Muitas tentativas. Aguarde 15 minutos.' }); return true; }
+    const b = await readBody(req, 2e3);
+    const r = reset.confirm(panel, b.token, b.password);
+    json(res, r.ok ? 200 : 400, r.ok ? { ok: true, username: r.username } : { error: r.error });
+    return true;
+  }
+  return false;
 }
 
 // ---------- API do painel do vendedor do software ----------
@@ -392,6 +431,7 @@ async function vendorApi(req, res, url) {
     return json(res, 200, { ok: true });
   }
   if (p === '/logout' && req.method === 'POST') { res.setHeader('Set-Cookie', auth.cookieHeader(req, 'ss_vendor', '', 0)); return json(res, 200, { ok: true }); }
+  if (await resetApi(req, res, p, req.method, url, 'suporte', reset.enabled() && !!auth.VENDOR_EMAIL)) return;
   if (!auth.isVendor(req)) return json(res, 401, { error: 'Não autorizado' });
   if (p.startsWith('/users')) return usersApi(req, res, p, req.method, auth.VENDOR_USERNAME);
   if (p === '/roles') return json(res, 200, { roles: roles.ROLES, permissions: roles.PERMISSIONS });
@@ -436,7 +476,8 @@ async function handle(req, res) {
   if (p.startsWith('/uploads/')) { if (serveFile(res, UPLOAD_DIR, p.slice(9), 'public, max-age=31536000, immutable')) return; return send(res, 404, 'Não encontrado', 'text/plain'); }
   if (p.startsWith('/api/admin')) return adminApi(req, res, url);
   if (p.startsWith('/api/suporte')) return vendorApi(req, res, url);
-  if (p === '/admin' || p === '/admin/') return serveFile(res, PUBLIC_DIR, 'admin/index.html', 'no-store');
+  if (p === '/painel' || p === '/painel/') return serveFile(res, PUBLIC_DIR, 'admin/index.html', 'no-store', { 'X-Robots-Tag': 'noindex, nofollow' });
+  if (p === '/admin' || p === '/admin/') { res.writeHead(301, { Location: '/painel' + url.search }); return res.end(); }
   if (p === '/suporte' || p === '/suporte/') {
     if (!auth.vendorEnabled()) return send(res, 404, pages.notFound(ctx()));
     return serveFile(res, PUBLIC_DIR, 'suporte/index.html', 'no-store', { 'X-Robots-Tag': 'noindex, nofollow' });
@@ -445,7 +486,7 @@ async function handle(req, res) {
   // site suspenso por cobrança: tudo que é público responde 503 (indisponível temporariamente)
   if (billing.state().effective === 'suspenso') {
     if (p === '/health') return send(res, 200, 'ok', 'text/plain');
-    if (p === '/robots.txt') return send(res, 200, 'User-agent: *\nDisallow: /admin\nDisallow: /suporte\nDisallow: /api/\n', 'text/plain');
+    if (p === '/robots.txt') return send(res, 200, 'User-agent: *\nDisallow: /painel\nDisallow: /admin\nDisallow: /suporte\nDisallow: /api/\n', 'text/plain');
     if (p === '/api/evt') return json(res, 200, { ok: true });
     if (p.startsWith('/api/')) return json(res, 503, { error: 'Site temporariamente indisponível.' });
     return send(res, 503, pages.suspended(ctx(), billing.state().showContacts), undefined, { 'Retry-After': '86400', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
@@ -489,7 +530,7 @@ async function handle(req, res) {
   let m = p.match(/^\/placeholder\/(\d+)\.svg$/);
   if (m) { const v = db.prepare('SELECT brand, model FROM vehicles WHERE id=?').get(+m[1]); return send(res, 200, placeholderSvg(v), 'image/svg+xml', { 'Cache-Control': 'public, max-age=3600' }); }
 
-  if (p === '/robots.txt') return send(res, 200, `User-agent: *\nDisallow: /admin\nDisallow: /suporte\nDisallow: /api/\nDisallow: /favoritos\nDisallow: /comparar\nSitemap: ${(getSettings().site_url || `https://${req.headers.host}`).replace(/\/$/, '')}/sitemap.xml\n`, 'text/plain');
+  if (p === '/robots.txt') return send(res, 200, `User-agent: *\nDisallow: /painel\nDisallow: /admin\nDisallow: /suporte\nDisallow: /api/\nDisallow: /favoritos\nDisallow: /comparar\nSitemap: ${(getSettings().site_url || `https://${req.headers.host}`).replace(/\/$/, '')}/sitemap.xml\n`, 'text/plain');
   if (p === '/sitemap.xml') {
     const base = (getSettings().site_url || `https://${req.headers.host}`).replace(/\/$/, '');
     const urls = ['/', '/estoque', '/estoque?condicao=seminovo', '/estoque?condicao=0km', '/venda-seu-carro', '/lojas', '/privacidade', ...all("SELECT * FROM vehicles WHERE status!='vendido'").map(vehicleUrl)];

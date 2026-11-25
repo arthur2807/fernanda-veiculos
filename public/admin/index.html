@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Painel da loja</title>
 <link rel="icon" href="/static/img/favicon.png">
-<link rel="stylesheet" href="/static/admin/admin.css?v=8">
+<link rel="stylesheet" href="/static/admin/admin.css?v=9">
 <link rel="stylesheet" href="/static/css/report.css?v=2">
 <link rel="stylesheet" href="/theme.css?v=1">
 </head>
@@ -19,6 +19,28 @@
     <label>Senha<input type="password" name="password" autocomplete="current-password" required autocapitalize="none" autocorrect="off" spellcheck="false"></label>
     <button class="btn primary" type="submit">Entrar</button>
     <p class="err" id="login-err" hidden></p>
+    <p class="ok-msg" id="login-ok" hidden></p>
+    <a href="#" class="forgot-link" id="forgot-link" hidden>Esqueci minha senha</a>
+  </form>
+  <form class="login-card" id="forgot-form" hidden>
+    <img src="/static/img/logo-400.png" alt="SuperSport Veículos" width="200">
+    <h1>Esqueci minha senha</h1>
+    <p>Digite seu usuário ou e-mail. Se o acesso tiver e-mail cadastrado, enviamos um link para criar uma nova senha.</p>
+    <label>Usuário ou e-mail<input name="ident" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
+    <button class="btn primary" type="submit">Enviar link</button>
+    <p class="err" id="forgot-err" hidden></p>
+    <p class="ok-msg" id="forgot-ok" hidden></p>
+    <a href="#" class="forgot-link" data-back>Voltar para o login</a>
+  </form>
+  <form class="login-card" id="reset-form" hidden>
+    <img src="/static/img/logo-400.png" alt="SuperSport Veículos" width="200">
+    <h1>Criar nova senha</h1>
+    <p id="reset-hint">Use pelo menos 8 caracteres.</p>
+    <label>Nova senha<input type="password" name="password" autocomplete="new-password" minlength="8" required autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <label>Repita a nova senha<input type="password" name="password2" autocomplete="new-password" minlength="8" required autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+    <button class="btn primary" type="submit">Salvar nova senha</button>
+    <p class="err" id="reset-err" hidden></p>
+    <a href="#" class="forgot-link" data-back>Voltar para o login</a>
   </form>
 </div>
 
@@ -84,6 +106,7 @@
     <form id="user-form" class="card form inline-form">
       <label>Nome<input name="name" required></label>
       <label>Usuário (para entrar)<input name="username" required autocapitalize="none" pattern="[a-zA-Z0-9._-]{3,}" placeholder="ex.: joao"></label>
+      <label>E-mail (para recuperar a senha)<input name="email" type="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="opcional"></label>
       <label>Senha inicial<input name="password" required minlength="6" type="text" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
       <label>Perfil<select name="role" id="role-select"><option value="vendedor">Vendedor</option><option value="gerente">Gerente</option></select></label>
       <button class="btn primary" type="submit">Criar acesso</button>
@@ -187,6 +210,6 @@
 <div id="toast" class="toast" hidden></div>
 <dialog id="matches-dlg" class="small-dlg"><div class="vform"><header><h2>Clientes esperando este carro</h2><button type="button" class="x" data-close aria-label="Fechar">×</button></header><div class="vform-body" id="matches-body"></div><footer><span class="spacer"></span><button type="button" class="btn primary" data-close>Fechar</button></footer></div></dialog>
 <script src="/static/js/report.js?v=3"></script>
-<script src="/static/admin/admin.js?v=11"></script>
+<script src="/static/admin/admin.js?v=12"></script>
 </body>
 </html>

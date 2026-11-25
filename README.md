@@ -14,7 +14,7 @@ Feito só com Node.js (22.13 ou mais novo), sem dependências externas. O banco 
 - **Venda seu carro** (`/venda-seu-carro`): formulário de avaliação para troca. Os pedidos aparecem no painel
 - **Nossas lojas** (`/lojas`): endereço, mapa, horário, WhatsApp e "Como chegar"
 - **SEO**: título e descrição por página, dados estruturados (schema.org/Car), `sitemap.xml` e `robots.txt`
-- **Painel** (`/admin`):
+- **Painel** (`/painel`; o antigo `/admin` redireciona):
   - cadastro e edição de veículos
   - upload de fotos (são reduzidas no navegador antes de enviar) e reordenação, com a primeira como capa
   - situação de cada carro: disponível, reservado ou vendido
@@ -73,6 +73,14 @@ Três situações, trocadas com um clique pelo proprietário do software:
 
 As mudanças ficam no registro de atividade como "suporte".
 
+### Esqueci minha senha
+
+Os dois painéis (`/painel` e `/suporte`) têm o link "Esqueci minha senha". A pessoa digita o usuário ou o e-mail e recebe um link que vale 30 minutos e só funciona uma vez; a resposta é sempre a mesma, exista o acesso ou não. Ao criar a nova senha (8+ caracteres), o acesso é desconectado de todos os aparelhos.
+
+- Usuários da loja: o e-mail é cadastrado ao criar o acesso ou pelo botão "E-mail" na lista de usuários (painel da loja ou `/suporte`).
+- Acesso principal e `/suporte`: usam `ADMIN_EMAIL` e `VENDOR_EMAIL`. A senha redefinida por e-mail passa a valer no lugar da variável `ADMIN_PASSWORD`/`VENDOR_PASSWORD`; se a variável for trocada no Railway depois, ela volta a valer.
+- O e-mail sai pela API do Resend (o Railway bloqueia SMTP nos planos Hobby). Limites: 5 pedidos por IP a cada 15 minutos e 1 e-mail por acesso a cada 2 minutos.
+
 ### Segurança
 
 - Logins do painel ficam em sessões no banco: **Sair** encerra a sessão de verdade, e trocar a senha ou desativar um usuário o desconecta de todos os aparelhos. Se `ADMIN_PASSWORD` mudar, as sessões do "admin" caem no próximo deploy.
@@ -87,7 +95,7 @@ Cada foto enviada ganha uma versão de ~560px (WebP) usada nos cards do estoque,
 
 ```bash
 npm start
-# abre em http://localhost:3000 e o painel em http://localhost:3000/admin (usuário `admin`, senha padrão `admin123`)
+# abre em http://localhost:3000 e o painel em http://localhost:3000/painel (usuário `admin`, senha padrão `admin123`)
 ```
 
 Na primeira vez, o banco é criado com duas lojas e 14 veículos de exemplo. No painel há um botão para **apagar os exemplos**.
@@ -104,6 +112,10 @@ Na primeira vez, o banco é criado com duas lojas e 14 veículos de exemplo. No 
 | `PORT` | Definida automaticamente pelo Railway |
 | `SEED_DEMO` | `false` para não criar veículos de exemplo |
 | `VENDOR_PASSWORD` | Senha do painel de suporte `/suporte` (8+ caracteres). Sem ela, o painel não existe |
+| `RESEND_API_KEY` | Chave da API do [Resend](https://resend.com) para enviar o e-mail de "Esqueci minha senha". Sem ela (ou sem `MAIL_FROM`), o link não aparece |
+| `MAIL_FROM` | Remetente dos e-mails, de um domínio verificado no Resend. Ex.: `SuperSport Veículos <nao-responda@supersportveiculos.com.br>` |
+| `ADMIN_EMAIL` | E-mail do acesso principal (`admin`), para ele também poder redefinir a senha |
+| `VENDOR_EMAIL` | E-mail do acesso `/suporte`; sem ele o `/suporte` não oferece "Esqueci minha senha" |
 | `DEMO_PHOTOS` | `false` para não buscar fotos de exemplo no Wikipedia |
 
 ## Deploy no Railway

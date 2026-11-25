@@ -170,3 +170,8 @@ dialog::backdrop{background:rgba(10,20,40,.55)}
 .suspended-card h2{margin:0;color:#8a1f17}
 .suspended-card p{margin:0}
 .suspended-card .btn{justify-self:center}
+
+.forgot-link{justify-self:center;font-size:14px;color:#5b6880;text-decoration:underline}
+.login-card[hidden]{display:none}
+.login-card p.ok-msg{color:#126c39;font-weight:600}
+.login-card p.err{color:#b4281f;font-weight:600}

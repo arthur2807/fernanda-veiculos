@@ -98,3 +98,8 @@ button[type=submit]:disabled{opacity:.6;cursor:wait}
 .ftoggle small{display:block;color:#5b6880;font-size:12.5px;margin-top:2px}
 .ftoggle:has(input:checked){border-color:#1d2433;background:#f6f7fa}
 @media (max-width:900px){.fform{grid-template-columns:1fr}}
+
+.forgot-link{justify-self:center;font-size:14px;color:#5b6880;text-decoration:underline}
+.login-card[hidden]{display:none}
+.login-card p.ok-msg{color:#126c39;font-weight:600}
+.login-card p.err{color:#b4281f;font-weight:600}

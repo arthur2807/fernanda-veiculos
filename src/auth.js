@@ -21,6 +21,8 @@ db.exec(`CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
 CREATE TABLE IF NOT EXISTS internal (key TEXT PRIMARY KEY, value TEXT);`);
+// e-mail do usuário (para redefinir a senha)
+if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'email')) db.exec("ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''");
 
 const IS_PROD = !!(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID || process.env.NODE_ENV === 'production');
 const DEFAULT_ADMIN_PASSWORD = 'admin123';
@@ -29,10 +31,13 @@ const VENDOR_PASSWORD = process.env.VENDOR_PASSWORD || '';
 // Nomes de usuário dos acessos definidos por variável de ambiente
 const ADMIN_USERNAME = String(process.env.ADMIN_USER || 'admin').trim().toLowerCase();
 const VENDOR_USERNAME = String(process.env.VENDOR_USER || 'suporte').trim().toLowerCase();
+// E-mails dos acessos definidos por variável de ambiente (para "Esqueci minha senha")
+const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+const VENDOR_EMAIL = String(process.env.VENDOR_EMAIL || '').trim().toLowerCase();
 // Em produção, o acesso "admin" só funciona com uma senha própria (8+ caracteres, diferente da padrão).
 // O site público continua no ar; só o login "admin" fica bloqueado até a variável ser definida.
-const adminLoginBlocked = IS_PROD && (ADMIN_PASSWORD === DEFAULT_ADMIN_PASSWORD || ADMIN_PASSWORD.length < 8);
-if (adminLoginBlocked) console.error('[SEGURANÇA] ADMIN_PASSWORD ausente, fraca ou igual à padrão. O login "admin" está BLOQUEADO até você definir ADMIN_PASSWORD (8+ caracteres) no Railway.');
+const adminEnvWeak = IS_PROD && (ADMIN_PASSWORD === DEFAULT_ADMIN_PASSWORD || ADMIN_PASSWORD.length < 8);
+if (adminEnvWeak) console.error('[SEGURANÇA] ADMIN_PASSWORD ausente, fraca ou igual à padrão. O login "admin" está BLOQUEADO até você definir ADMIN_PASSWORD (8+ caracteres) no Railway.');
 else if (!process.env.ADMIN_PASSWORD) console.warn('[aviso] ADMIN_PASSWORD não definido; usando a senha padrão "admin123" (só funciona fora de produção).');
 
 const internalGet = (k) => { const r = db.prepare('SELECT value FROM internal WHERE key=?').get(k); return r ? r.value : null; };
@@ -42,9 +47,20 @@ const internalSet = (k, v) => db.prepare('INSERT INTO internal(key,value) VALUES
 let SECRET = process.env.SESSION_SECRET;
 if (!SECRET) { SECRET = internalGet('session_secret'); if (!SECRET) { SECRET = crypto.randomBytes(32).toString('hex'); internalSet('session_secret', SECRET); } }
 
+const internalDel = (k) => db.prepare('DELETE FROM internal WHERE key=?').run(k);
+
 // Se a senha do admin mudou desde a última inicialização, derruba as sessões abertas do admin
+// e descarta uma senha redefinida por e-mail (a variável nova passa a valer).
 const adminPwHash = crypto.createHash('sha256').update('admin-pw:' + ADMIN_PASSWORD).digest('hex');
-if (internalGet('admin_pw_hash') !== adminPwHash) { db.prepare('DELETE FROM sessions WHERE user_id=0').run(); internalSet('admin_pw_hash', adminPwHash); }
+if (internalGet('admin_pw_hash') !== adminPwHash) { db.prepare('DELETE FROM sessions WHERE user_id=0').run(); internalSet('admin_pw_hash', adminPwHash); internalDel('admin_pw_override'); }
+const vendorPwHash = crypto.createHash('sha256').update('vendor-pw:' + VENDOR_PASSWORD).digest('hex');
+if (internalGet('vendor_pw_hash') !== vendorPwHash) { internalSet('vendor_pw_hash', vendorPwHash); internalDel('vendor_pw_override'); }
+
+/** Senha do acesso principal redefinida por e-mail (tem prioridade sobre ADMIN_PASSWORD até a variável mudar). */
+const adminOverride = () => internalGet('admin_pw_override');
+const vendorOverride = () => internalGet('vendor_pw_override');
+/** O login "admin" fica bloqueado em produção se a variável for fraca, a menos que a senha tenha sido redefinida por e-mail. */
+const adminBlocked = () => adminEnvWeak && !adminOverride();
 
 const sign = (v) => crypto.createHmac('sha256', SECRET).update(v).digest('hex');
 const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
@@ -58,6 +74,11 @@ function checkPassword(pw, stored) {
   const [salt, h] = String(stored).split(':'); if (!salt || !h) return false;
   return safeEq(crypto.scryptSync(String(pw), salt, 32).toString('hex'), h);
 }
+
+function setAdminPassword(pw) { internalSet('admin_pw_override', hashPassword(pw)); db.prepare('DELETE FROM sessions WHERE user_id=0').run(); }
+function setVendorPassword(pw) { internalSet('vendor_pw_override', hashPassword(pw)); internalSet('vendor_pw_ver', String(Date.now())); }
+/** Confere a senha digitada (crua ou sem espaços nas pontas) contra um hash scrypt. */
+const checkTyped = (raw, stored) => { const t = raw.trim(); return checkPassword(t, stored) || (t !== raw && checkPassword(raw, stored)); };
 
 function cookies(req) {
   const out = {};
@@ -97,7 +118,7 @@ function currentUser(req) {
   const t = cookies(req).ss_admin; if (!t || t.length > 100) return null;
   const s = db.prepare('SELECT user_id, expires_at FROM sessions WHERE id=?').get(sha(t));
   if (!s || s.expires_at < Date.now()) return null;
-  if (s.user_id === 0) return adminLoginBlocked ? null : ADMIN_USER;
+  if (s.user_id === 0) return adminBlocked() ? null : ADMIN_USER;
   const u = db.prepare('SELECT id, name, username, role, active FROM users WHERE id=?').get(s.user_id);
   return u && u.active ? u : null;
 }
@@ -106,7 +127,11 @@ function login(username, password) {
   const un = String(username || '').trim().toLowerCase();
   if (!un || !password) return null;
   const raw = String(password), trimmed = raw.trim();
-  if (un === ADMIN_USERNAME) return !adminLoginBlocked && (safeEq(raw, ADMIN_PASSWORD) || safeEq(trimmed, ADMIN_PASSWORD)) ? ADMIN_USER : null;
+  if (un === ADMIN_USERNAME) {
+    if (adminBlocked()) return null;
+    const ov = adminOverride();
+    return (ov ? checkTyped(raw, ov) : (safeEq(raw, ADMIN_PASSWORD) || safeEq(trimmed, ADMIN_PASSWORD))) ? ADMIN_USER : null;
+  }
   const u = db.prepare('SELECT * FROM users WHERE username=? AND active=1').get(un);
   // senhas novas são gravadas sem espaços nas pontas; as antigas podem ter sido gravadas com eles
   if (!u || !(checkPassword(trimmed, u.pass_hash) || (trimmed !== raw && checkPassword(raw, u.pass_hash)))) return null;
@@ -116,18 +141,21 @@ function login(username, password) {
 
 // ---- vendedor do software (painel /suporte) ----
 const vendorEnabled = () => VENDOR_PASSWORD.length >= 8;
-function makeVendorToken() { const exp = Date.now() + 7 * 86400e3; return `${exp}.${sign(`vendor:${exp}`)}`; }
+// a versão da senha entra na assinatura: redefinir a senha derruba os acessos abertos do /suporte
+const vendorVer = () => internalGet('vendor_pw_ver') || '0';
+function makeVendorToken() { const exp = Date.now() + 7 * 86400e3; return `${exp}.${sign(`vendor:${exp}:${vendorVer()}`)}`; }
 function isVendor(req) {
   if (!vendorEnabled()) return false;
   const t = cookies(req).ss_vendor; if (!t) return false;
   const [exp, sig] = t.split('.');
-  return !!exp && !!sig && Number(exp) > Date.now() && safeEq(sig, sign(`vendor:${exp}`));
+  return !!exp && !!sig && Number(exp) > Date.now() && safeEq(sig, sign(`vendor:${exp}:${vendorVer()}`));
 }
 /** Login do painel /suporte: usuário VENDOR_USER (padrão "suporte") e senha VENDOR_PASSWORD. */
 const vendorLogin = (username, pw) => {
   if (!vendorEnabled()) return false;
   const userOk = safeEq(String(username || '').trim().toLowerCase(), VENDOR_USERNAME);
-  const pwOk = safeEq(String(pw || ''), VENDOR_PASSWORD) || safeEq(String(pw || '').trim(), VENDOR_PASSWORD);
+  const ov = vendorOverride(), raw = String(pw || '');
+  const pwOk = ov ? checkTyped(raw, ov) : (safeEq(raw, VENDOR_PASSWORD) || safeEq(raw.trim(), VENDOR_PASSWORD));
   return userOk && pwOk;
 };
 
@@ -156,4 +184,4 @@ setInterval(() => {
   for (const [k, h] of hits) if (now - h.at > 3600e3) hits.delete(k);
 }, 10 * 60e3).unref();
 
-module.exports = { hashPassword, checkPassword, cookies, cookieHeader, clientIp, createSession, destroySession, revokeUser, currentUser, login, makeVendorToken, isVendor, vendorLogin, vendorEnabled, rateLimited, throttled, defaultPassword: !process.env.ADMIN_PASSWORD, adminLoginBlocked, ADMIN_USERNAME, VENDOR_USERNAME };
+module.exports = { hashPassword, checkPassword, cookies, cookieHeader, clientIp, createSession, destroySession, revokeUser, currentUser, login, makeVendorToken, isVendor, vendorLogin, vendorEnabled, rateLimited, throttled, defaultPassword: !process.env.ADMIN_PASSWORD, get adminLoginBlocked() { return adminBlocked(); }, setAdminPassword, setVendorPassword, ADMIN_USERNAME, VENDOR_USERNAME, ADMIN_EMAIL, VENDOR_EMAIL };
