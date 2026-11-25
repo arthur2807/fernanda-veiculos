@@ -52,7 +52,7 @@ function layout({ title, description, body, ctx, canonical = '', ogImage = '', a
     ['/estoque', 'Estoque', 'estoque'],
     ['/estoque?condicao=seminovo', 'Seminovos', 'seminovo'],
     ['/estoque?condicao=0km', '0 km', '0km'],
-    ['/venda-seu-carro', 'Venda seu carro', 'venda'],
+    ['/venda-seu-carro', 'Seu usado na troca', 'venda'],
     ['/lojas', 'Nossas lojas', 'lojas']
   ];
   const unitsWa = units.filter((u) => onlyDigits(u.whatsapp).length >= 10);

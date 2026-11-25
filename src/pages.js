@@ -314,7 +314,7 @@ function sell(ctx, preVehicle) {
     ${consentLine}
   </form>
 </section>`;
-  return layout({ title: 'Venda seu carro', description: `Avaliação do seu carro para venda ou troca na ${BRAND.name}.`, body, ctx, canonical: '/venda-seu-carro', active: 'venda' });
+  return layout({ title: 'Seu usado na troca', description: `Avaliação do seu carro para venda ou troca na ${BRAND.name}.`, body, ctx, canonical: '/venda-seu-carro', active: 'venda' });
 }
 
 function stores(ctx) {
