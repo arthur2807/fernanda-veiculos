@@ -294,7 +294,7 @@ ${wa ? `<div class="mobile-cta"><div><small>${esc(vehicleTitle(v))}</small><stro
 
 function sell(ctx, preVehicle) {
   const body = `
-<section class="page-head"><div class="wrap"><h1>Venda ou troque seu carro</h1><p>Preencha os dados e um consultor responde com a avaliação.</p></div></section>
+<section class="page-head"><div class="wrap"><h1>Troque seu carro</h1><p>Preencha os dados e um consultor responde com a avaliação.</p></div></section>
 <section class="wrap narrow">
   ${preVehicle ? `<div class="pre">Troca no <strong>${esc(`${vehicleTitle(preVehicle)} ${preVehicle.version} ${preVehicle.year_model}`)}</strong> (anúncio #${preVehicle.id})</div>` : ''}
   <form class="form js-lead" data-type="troca">
@@ -315,7 +315,7 @@ function sell(ctx, preVehicle) {
     ${consentLine}
   </form>
 </section>`;
-  return layout({ title: 'Seu usado na troca', description: `Avaliação do seu carro para venda ou troca na ${BRAND.name}.`, body, ctx, canonical: '/venda-seu-carro', active: 'venda' });
+  return layout({ title: 'Seu usado na troca', description: `Avaliação do seu usado na troca por outro carro da ${BRAND.name}.`, body, ctx, canonical: '/venda-seu-carro', active: 'venda' });
 }
 
 function stores(ctx) {
@@ -376,7 +376,7 @@ function privacy(ctx) {
   <p>A ${esc(BRAND.name)}, ${ctx.units.length > 1 ? 'com lojas em' : 'localizada em'} ${ctx.units.map((u) => esc(`${u.address}, ${u.neighborhood} – ${u.city}`)).join(' e ')}, é a responsável (controladora) pelos dados coletados neste site.</p>
   <h2>Quais dados coletamos</h2>
   <ul>
-    <li><strong>Formulários</strong> ("Venda seu carro" e "Me avise quando chegar"): nome, WhatsApp e as informações do carro que você digitar.</li>
+    <li><strong>Formulários</strong> ("Seu usado na troca" e "Me avise quando chegar"): nome, WhatsApp e as informações do carro que você digitar.</li>
     <li><strong>Conversas pelo WhatsApp</strong>: quando você toca em um botão do WhatsApp, a conversa acontece no aplicativo do WhatsApp, sujeita à política de privacidade dele.</li>
     <li><strong>Estatísticas de uso</strong>: contamos visitas de forma agregada (quantas pessoas viram cada página, de onde vieram e se usam celular ou computador). Para contar visitantes únicos usamos um código embaralhado que muda todo dia e não permite identificar você. Não usamos cookies para isso.</li>
     <li><strong>Favoritos e comparação</strong>: ficam salvos só no seu aparelho (armazenamento local do navegador) e não são enviados para nós.</li>
