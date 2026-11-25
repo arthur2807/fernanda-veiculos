@@ -209,7 +209,7 @@ legend{font:700 18px var(--head);color:var(--navy);text-transform:uppercase;padd
 /* footer */
 .footer{background:var(--footer);color:#b8c4dc;padding:48px 0 24px;font-size:15px}
 .footer-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:36px}
-.footer-logo{height:56px;width:auto;margin-bottom:14px}
+.footer-logo{height:64px;width:auto;margin-bottom:16px;background:#fff;border-radius:12px;padding:6px 12px;box-sizing:content-box}
 .footer h3{color:#fff;font-size:20px;text-transform:uppercase}
 .footer a{color:#fff}
 .footer-unit svg{color:var(--accent-bright);margin-top:3px}
