@@ -7,7 +7,7 @@
 <title>Suporte técnico</title>
 <link rel="stylesheet" href="/static/css/report.css?v=2">
 <link rel="stylesheet" href="/theme.css?v=1">
-<link rel="stylesheet" href="/static/suporte/suporte.css?v=7">
+<link rel="stylesheet" href="/static/suporte/suporte.css?v=8">
 </head>
 <body>
 <div id="login" class="login" hidden>
@@ -52,6 +52,11 @@
     <section class="box billing-box" id="features-box">
       <div class="sec-head"><h2>Opções do site</h2><span class="empty" id="feat-msg" aria-live="polite"></span></div>
       <form id="feat-form" class="fform"></form>
+    </section>
+
+    <section class="box billing-box" id="backup-box">
+      <div class="sec-head"><h2>Backup</h2><span class="empty">Banco de dados (carros, contatos, lojas, usuários, configurações e estatísticas) e todas as fotos, num arquivo .tar.gz.</span></div>
+      <a class="backup-btn" href="/api/suporte/backup">⬇ Baixar backup agora</a>
     </section>
 
     <section class="box billing-box" id="billing-box">
@@ -135,6 +140,6 @@
   </form>
 </dialog>
 <script src="/static/js/report.js?v=3"></script>
-<script src="/static/suporte/suporte.js?v=10"></script>
+<script src="/static/suporte/suporte.js?v=11"></script>
 </body>
 </html>

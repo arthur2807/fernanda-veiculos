@@ -52,7 +52,7 @@ As permissões são conferidas no servidor (`src/roles.js`).
 
 ### Painel do proprietário (`/suporte`)
 
-Saúde do sistema, requisições, tempo de resposta, erros e reinícios por dia (guardados no banco), funil do site, resultados para a loja (estoque, vendidos, tempo médio até vender, formulários), anúncios mais vistos e uso do painel por perfil e por pessoa. Entra com usuário (`VENDOR_USER`, padrão `suporte`) e senha (`VENDOR_PASSWORD`). Pelo `/suporte` também dá para criar usuários do painel da loja, trocar o perfil, redefinir a senha, desativar/reativar e excluir acessos (excluir só existe no `/suporte`) (fica registrado na atividade como "suporte").
+Saúde do sistema, requisições, tempo de resposta, erros e reinícios por dia (guardados no banco), funil do site, resultados para a loja (estoque, vendidos, tempo médio até vender, formulários), anúncios mais vistos e uso do painel por perfil e por pessoa. Entra com usuário (`VENDOR_USER`, padrão `suporte`) e senha (`VENDOR_PASSWORD`). Pelo `/suporte` também dá para criar usuários do painel da loja, trocar o perfil, redefinir a senha, desativar/reativar e excluir acessos (excluir só existe no `/suporte`). O `/suporte` também tem o botão "Baixar backup agora" (fica registrado na atividade como "suporte").
 
 ### Opções do site (no `/suporte`)
 

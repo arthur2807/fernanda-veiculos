@@ -462,6 +462,10 @@ async function vendorApi(req, res, url) {
   }
   if (p.startsWith('/users')) return usersApi(req, res, p, req.method, auth.VENDOR_USERNAME);
   if (p === '/roles') return json(res, 200, { roles: roles.ROLES, permissions: roles.PERMISSIONS });
+  if (p === '/backup' && req.method === 'GET') {
+    stats.audit(auth.VENDOR_USERNAME, 'backup_baixado');
+    return require('./backup').streamBackup(res);
+  }
   if (p === '/features' && req.method === 'GET') return json(res, 200, { values: features.get(), labels: features.LABELS });
   if (p === '/features' && req.method === 'PUT') {
     const before = features.get();
