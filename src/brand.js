@@ -16,16 +16,20 @@ module.exports = {
     ['store', '12 anos realizando sonhos', 'Uma empresa sólida, com história em Igarassu e região.'],
     ['swap', 'Seu usado na troca', 'Avaliação justa e rápida do seu carro como parte do pagamento.']
   ],
-  // Cores do site (azul e vermelho da logo)
+  // Cores do site: azul-marinho e dourado da logo nova (Instagram, dez/2026).
+  // O dourado é claro, então o texto sobre ele (botões, selos) é azul-marinho (onAccent);
+  // texto dourado sobre fundo branco usa um tom mais escuro para dar leitura (accentText).
   colors: {
     dark: '#0d1a5c',
-    primary: '#1630a0',
-    primary2: '#2443c4',
-    accent: '#d9141a',
-    accent2: '#b00f14',
-    accentSoft: '#ffb0b0',
-    accentBright: '#ff4d52',
-    hero1: '#081040', hero2: '#0f2280', hero3: '#1630a0', heroGlow: '#2a4fd6',
+    primary: '#16307f',
+    primary2: '#1f42a8',
+    accent: '#c9971c',
+    accent2: '#a97d16',
+    accentSoft: '#f3dc9a',
+    accentBright: '#f2c14e',
+    accentText: '#8a6a14',
+    onAccent: '#0d1a5c',
+    hero1: '#060c33', hero2: '#0b1a5c', hero3: '#13287a', heroGlow: '#2340a6',
     footer: '#070d33',
     onDarkMuted: '#cdd6f5'
   },

@@ -7,7 +7,7 @@ const mailer = require('./mailer');
 const stats = require('./analytics');
 const { esc } = require('./views');
 
-const STORE = 'SuperSport Veículos';
+const STORE = require('./brand').name;
 const TTL_MIN = 30;           // validade do link
 const COOLDOWN_MS = 2 * 60e3; // no máximo um e-mail a cada 2 minutos por acesso
 const PANEL_PATH = { painel: '/painel', suporte: '/suporte' };

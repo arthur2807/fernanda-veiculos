@@ -112,7 +112,7 @@ function alertForm(f = {}) {
       <label>Carro desejado<input name="wish" required placeholder="Ex.: Corolla, SUV automático" value="${esc(wish)}"></label>
       <label>Valor até (opcional)<input name="max_price" inputmode="numeric" placeholder="Ex.: 120000" value="${esc(f.preco_max || '')}"></label>
       <label>Seu nome<input name="name" required autocomplete="name"></label>
-      <label>WhatsApp<input name="phone" required inputmode="tel" autocomplete="tel" placeholder="(83) 90000-0000"></label>
+      <label>WhatsApp<input name="phone" required inputmode="tel" autocomplete="tel" placeholder="${esc(String(BRAND.units[0] && BRAND.units[0].phone || '(00)').slice(0, 4))} 90000-0000"></label>
       <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
       <button class="btn btn-red" type="submit">Quero ser avisado</button>
       <p class="form-ok" hidden></p>

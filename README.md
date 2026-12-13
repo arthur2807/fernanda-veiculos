@@ -117,7 +117,7 @@ Na primeira vez, o banco é criado com duas lojas e 14 veículos de exemplo. No 
 | `SEED_DEMO` | `false` para não criar veículos de exemplo |
 | `VENDOR_PASSWORD` | Senha do painel de suporte `/suporte` (8+ caracteres). Sem ela, o painel não existe |
 | `RESEND_API_KEY` | Chave da API do [Resend](https://resend.com) para enviar o e-mail de "Esqueci minha senha". Sem ela (ou sem `MAIL_FROM`), o link não aparece |
-| `MAIL_FROM` | Remetente dos e-mails, de um domínio verificado no Resend. Ex.: `SuperSport Veículos <nao-responda@supersportveiculos.com.br>` |
+| `MAIL_FROM` | Remetente dos e-mails, de um domínio verificado no Resend. Ex.: `Fernanda Veículos <nao-responda@fernandaveiculos.com.br>` |
 | `ADMIN_EMAIL` | E-mail do acesso principal (`admin`), para ele também poder redefinir a senha |
 | `VENDOR_EMAIL` | E-mail do acesso `/suporte`; sem ele o `/suporte` não oferece "Esqueci minha senha" |
 | `DEMO_PHOTOS` | `false` para não buscar fotos de exemplo no Wikipedia |

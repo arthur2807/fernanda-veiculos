@@ -77,8 +77,8 @@ ${ogImage && site ? `<meta property="og:image" content="${esc(site + ogImage)}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;0,800;1,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/style.css?v=9">
-<link rel="stylesheet" href="/theme.css?v=1">
+<link rel="stylesheet" href="/static/css/style.css?v=10">
+<link rel="stylesheet" href="/theme.css?v=2">
 ${head}
 </head>
 <body>
@@ -99,7 +99,7 @@ ${body}
 <footer class="footer">
   <div class="wrap footer-grid">
     <div>
-      <img src="/static/img/logo-400.png" alt="${esc(BRAND.name)}" width="168" height="68" class="footer-logo">
+      <img src="/static/img/${BRAND.footerLogo || 'logo-400.png'}" alt="${esc(BRAND.name)}" width="168" height="68" class="footer-logo">
       <p>${esc(settings.about)}</p>
       ${settings.instagram ? `<a class="social" href="${esc(settings.instagram)}" target="_blank" rel="noopener">${icons.insta} Instagram</a>` : ''}
     </div>

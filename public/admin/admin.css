@@ -51,7 +51,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)}
 .st-vendido{border-color:#ddd!important;background:#f3f3f3!important}
 .vrow.is-vendido{opacity:.65}
 .tag{font-size:11px;font-weight:700;padding:2px 6px;border-radius:5px;background:var(--bg);color:var(--muted);margin-left:6px;vertical-align:middle;text-transform:uppercase}
-.tag.new{background:var(--red);color:#fff}.tag.feat{background:var(--navy);color:#fff}
+.tag.new{background:var(--red);color:var(--on-accent,#fff)}.tag.feat{background:var(--navy);color:#fff}
 
 .lead{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;display:grid;gap:4px}
 .lead.novo{border-left:4px solid var(--red)}
@@ -75,16 +75,16 @@ dialog::backdrop{background:rgba(10,20,40,.55)}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:10px}
 .ph{position:relative;border-radius:10px;overflow:hidden;background:var(--bg);aspect-ratio:4/3;border:2px solid transparent;cursor:grab}
 .ph:first-child{border-color:var(--red)}
-.ph:first-child:after{content:"CAPA";position:absolute;left:6px;top:6px;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px}
+.ph:first-child:after{content:"CAPA";position:absolute;left:6px;top:6px;background:var(--red);color:var(--on-accent,#fff);font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px}
 .ph img{width:100%;height:100%;object-fit:cover}
 .cover-btn{position:absolute;top:6px;right:6px;background:rgba(255,255,255,.95);color:var(--navy);border:0;border-radius:6px;font:700 11px system-ui;padding:5px 8px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}
-.cover-btn:hover{background:var(--red);color:#fff}
+.cover-btn:hover{background:var(--red);color:var(--on-accent,#fff)}
 .ph .ctl{position:absolute;bottom:4px;left:4px;right:4px;display:flex;gap:4px;justify-content:space-between}
 .ph .ctl button{background:rgba(0,0,0,.65);color:#fff;border:0;border-radius:6px;width:30px;height:28px;cursor:pointer;font-size:15px}
 .ph.drag{opacity:.4}
 .upload{cursor:pointer}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;z-index:100}
-.toast.bad{background:var(--red)}
+.toast.bad{background:#c8332b}
 
 @media (max-width:760px){
   .stats{grid-template-columns:1fr 1fr}

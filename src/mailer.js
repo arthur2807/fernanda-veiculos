@@ -1,6 +1,6 @@
 'use strict';
 // Envio de e-mail pela API HTTP do Resend (o Railway bloqueia SMTP nos planos Hobby/Trial).
-// Variáveis: RESEND_API_KEY e MAIL_FROM (ex.: "SuperSport Veículos <nao-responda@supersportveiculos.com.br>").
+// Variáveis: RESEND_API_KEY e MAIL_FROM (ex.: "Nome da Loja <nao-responda@dominiodaloja.com.br>").
 const KEY = process.env.RESEND_API_KEY || '';
 const FROM = process.env.MAIL_FROM || '';
 

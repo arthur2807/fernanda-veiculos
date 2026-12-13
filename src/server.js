@@ -570,7 +570,7 @@ async function handle(req, res) {
   if (p === '/health') return send(res, 200, 'ok', 'text/plain');
   if (p === '/theme.css') {
     const c = BRAND.colors;
-    return send(res, 200, `:root{--navy:${c.dark};--blue:${c.primary};--blue-2:${c.primary2};--red:${c.accent};--red-2:${c.accent2};--accent-soft:${c.accentSoft};--accent-bright:${c.accentBright};--hero-1:${c.hero1};--hero-2:${c.hero2};--hero-3:${c.hero3};--hero-glow:${c.heroGlow};--footer:${c.footer};--on-dark-muted:${c.onDarkMuted}}`, 'text/css; charset=utf-8', { 'Cache-Control': 'public, max-age=600' });
+    return send(res, 200, `:root{--navy:${c.dark};--blue:${c.primary};--blue-2:${c.primary2};--red:${c.accent};--red-2:${c.accent2};--accent-soft:${c.accentSoft};--accent-bright:${c.accentBright};--hero-1:${c.hero1};--hero-2:${c.hero2};--hero-3:${c.hero3};--hero-glow:${c.heroGlow};--footer:${c.footer};--on-dark-muted:${c.onDarkMuted};--on-accent:${c.onAccent || '#fff'};--accent-text:${c.accentText || c.accent}}`, 'text/css; charset=utf-8', { 'Cache-Control': 'public, max-age=600' });
   }
 
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Método não permitido', 'text/plain');
